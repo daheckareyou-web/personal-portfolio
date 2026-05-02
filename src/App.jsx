@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
+import emailjs from "@emailjs/browser";
+import { motion, AnimatePresence } from "framer-motion";
 import "./App.css";
+
+// EmailJS config - sign up at emailjs.com (free tier: 200 emails/month)
+const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID";
+const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";
+const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY";
 
 // --- LOADING SCREEN COMPONENT ---
 const LoadingScreen = () => {
@@ -21,52 +28,78 @@ const LoadingScreen = () => {
 };
 
 function App() {
+  // --- SYSTEM TRAY TIME STATE (Moved inside the App component) ---
+  const [sysTime, setSysTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setSysTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Format time and date for Windows 11 style
+  const timeString = sysTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const dateString = sysTime.toLocaleDateString();
+
   const [loading, setLoading] = useState(true);
   const [scrollWidth, setScrollWidth] = useState(0);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
 
-  // Music Player State
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
-  const audioRef = useRef(null);
+  // NEW: State for the dynamic stats card
+  const [activeStatsView, setActiveStatsView] = useState("stats");
+  const [carouselIdx, setCarouselIdx] = useState(0);
+  const [activeCarouselView, setActiveCarouselView] = useState("sunsets");
+  const sunsetImages = ["/sunset.png", "/banner.png", "/profile.png", "/profile1.png"];
+  const foodImages = ["/food2.png", "/pos.png", "/sonata.png", "/akatsuki.png"];
+  const catImages = ["/pet.png", "/profile1.png", "/akatsuki.png", "/banner.png"];
+  const animeImages = ["/anime.png", "/banner.png", "/bns.png", "/pos.png"];
 
   const scrollSectionRef = useRef(null);
   const scrollTriggerRef = useRef(null);
+  const mainContainerRef = useRef(null);
+  const visitCounted = useRef(false); // Prevents StrictMode double-counting
+
+  // Contact Form State
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    message: "",
+  });
+  const [formSubmitted, setFormSubmitted] = useState(false);
+
+  // Admin Messages
+  const [messages, setMessages] = useState(() => {
+    const saved = localStorage.getItem("visitorMessages");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [showMessages, setShowMessages] = useState(false);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // Music Player State
+  const audioRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [visitCount, setVisitCount] = useState(0);
 
   // --- DATA ---
-  const musicInfo = {
-    title: "Remember me",
-    artist: "Renz Verano",
-    file: "/music1.mp3",
-  };
-
   const webProjects = [
     {
       title: "POS System ni Librong James",
       desc: "Specialized POS for Car Accessories management.",
       image: "/pos.png",
       link: "https://pos.bns-santacruz.com",
-      tags: [
-        { name: "Laravel", icon: "fab fa-laravel" },
-        { name: "PHP", icon: "fab fa-php" },
-        { name: "MySQL", icon: "fas fa-database" },
-      ],
+      tags: ["Laravel", "PHP", "MySQL"],
     },
     {
       title: "Malnutrition Profiling and Monitoring System",
-      desc: "A web and mobile platform for Barangay Nutrition Scholars of Sta. Cruz to efficiently profile and monitor child nutrition data.",
+      desc: "A web and mobile platform for Barangay Nutrition Scholars of Sta. Cruz.",
       image: "/bns.png",
       link: "https://bns-santacruz.com",
-      tags: [
-        { name: "PHP", icon: "fab fa-php" },
-        { name: "JS", icon: "fab fa-js" },
-        { name: "HTML", icon: "fab fa-html5" },
-      ],
+      tags: ["PHP", "JS", "HTML"],
     },
   ];
 
@@ -75,25 +108,22 @@ function App() {
       title: "Branding & Layout Design",
       desc: "Professional layouts and business stationary designed in Photoshop.",
       image: "/banner.png",
-      tags: [
-        { name: "Photoshop", icon: "fas fa-paint-brush" },
-        { name: "Word", icon: "far fa-file-word" },
-      ],
+      tags: ["Photoshop", "Word"],
     },
     {
       title: "Graphic Manipulation",
       desc: "Advanced photo editing and digital art compositions.",
       image: "/propesiya.png",
-      tags: [{ name: "Photoshop", icon: "fas fa-palette" }],
+      tags: ["Photoshop"],
     },
   ];
 
   const certificates = [
-    { title: "", image: "/cert1.png" },
-    { title: "", image: "/cert2.png" },
-    { title: "", image: "/cert3.png" },
-    { title: "", image: "/cert4.png" },
-    { title: "", image: "/cert5.png" },
+    { title: "Certificate 1", image: "/cert1.png" },
+    { title: "Certificate 2", image: "/cert2.png" },
+    { title: "Certificate 3", image: "/cert3.png" },
+    { title: "Certificate 4", image: "/cert4.png" },
+    { title: "Certificate 5", image: "/cert5.png" },
   ];
 
   // --- TYPING ANIMATION ---
@@ -101,13 +131,10 @@ function App() {
   const [roleIndex, setRoleIndex] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
   const roles = [
-    "I build full-stack web apps",
-    "I design visuals with Photoshop",
-    "I troubleshoot and repair PCs",
-    "I create UI/UX designs",
-    "I develop mobile apps",
-    "I edit videos & graphics",
-    "I code and automate tasks",
+    "Full-Stack Developer",
+    "UI/UX Designer",
+    "Hardware Specialist",
+    "Mobile App Developer",
   ];
 
   useEffect(() => {
@@ -131,83 +158,222 @@ function App() {
     return () => clearTimeout(timer);
   }, [roleText, isDeleting, roleIndex]);
 
+  // Visit Counter
+  useEffect(() => {
+    if (!visitCounted.current) {
+      const currentVisits = localStorage.getItem("siteVisits");
+      const newVisits = currentVisits ? parseInt(currentVisits) + 1 : 1;
+      localStorage.setItem("siteVisits", newVisits);
+      setVisitCount(newVisits);
+      visitCounted.current = true;
+    } else {
+      const currentVisits = localStorage.getItem("siteVisits");
+      setVisitCount(parseInt(currentVisits) || 1);
+    }
+  }, []);
+
+  // Handle Horizontal Scroll Events
+  const handleScroll = (e) => {
+    const container = e.target;
+    const scrollLeft = container.scrollLeft;
+    const totalWidth = container.scrollWidth - container.clientWidth;
+
+    const progress = (scrollLeft / totalWidth) * 100;
+    setScrollWidth(progress);
+    setShowScrollTop(scrollLeft > 500);
+
+    const sections = ["home", "about", "works", "creative", "certificates", "contact"];
+    for (const section of sections) {
+      const el = document.getElementById(section);
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (
+          rect.left >= -window.innerWidth / 2 &&
+          rect.left < window.innerWidth / 2
+        ) {
+          setActiveSection(section);
+          break;
+        }
+      }
+    }
+
+    const reveals = document.querySelectorAll(".reveal-section");
+    reveals.forEach((el) => {
+      const elementLeft = el.getBoundingClientRect().left;
+      if (elementLeft < window.innerWidth - 150) el.classList.add("active");
+    });
+  };
+
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 3000);
-    const handleMouseMove = (e) => setMousePos({ x: e.clientX, y: e.clientY });
 
-    const handleScroll = () => {
-      const totalHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
-      const progress = (window.scrollY / totalHeight) * 100;
-      setScrollWidth(progress);
-      setShowScrollTop(window.scrollY > 500);
+    const slideInterval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % certificates.length);
+    }, 3000);
 
-      if (scrollTriggerRef.current && scrollSectionRef.current) {
-        const offsetTop = scrollTriggerRef.current.offsetTop;
-        const containerHeight = scrollTriggerRef.current.offsetHeight;
-        const sectionWidth = scrollSectionRef.current.scrollWidth;
-        const windowWidth = window.innerWidth;
+    // Audio player event handlers
+    const audio = audioRef.current;
+    if (audio) {
+      const updateTime = () => setCurrentTime(audio.currentTime);
+      const updateDuration = () => setDuration(audio.duration);
+      const handleEnded = () => setIsPlaying(false);
 
-        let scrollFraction =
-          (window.scrollY - offsetTop) / (containerHeight - window.innerHeight);
-        scrollFraction = Math.max(0, Math.min(1, scrollFraction));
+      audio.addEventListener("timeupdate", updateTime);
+      audio.addEventListener("loadedmetadata", updateDuration);
+      audio.addEventListener("ended", handleEnded);
 
-        const translateX = scrollFraction * (sectionWidth - windowWidth);
-        scrollSectionRef.current.style.transform = `translateX(-${translateX}px)`;
-      }
+      return () => {
+        clearTimeout(timer);
+        clearInterval(slideInterval);
+        audio.removeEventListener("timeupdate", updateTime);
+        audio.removeEventListener("loadedmetadata", updateDuration);
+        audio.removeEventListener("ended", handleEnded);
+      };
+    }
 
-      const reveals = document.querySelectorAll(".reveal-section");
-      reveals.forEach((el) => {
-        const elementTop = el.getBoundingClientRect().top;
-        if (elementTop < window.innerHeight - 150) el.classList.add("active");
-      });
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("scroll", handleScroll);
     return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("scroll", handleScroll);
       clearTimeout(timer);
+      clearInterval(slideInterval);
     };
   }, [loading]);
 
-  const toggleMusic = () => {
-    if (isPlaying) audioRef.current.pause();
-    else audioRef.current.play();
-    setIsPlaying(!isPlaying);
-  };
-
-  const togglePlayerSize = () => setIsPlayerMinimized(!isPlayerMinimized);
-
-  const onTimeUpdate = () => {
-    setCurrentTime(audioRef.current.currentTime);
-    setDuration(audioRef.current.duration);
-  };
-
-  const formatTime = (time) => {
-    if (isNaN(time)) return "0:00";
-    const mins = Math.floor(time / 60);
-    const secs = Math.floor(time % 60);
-    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  const scrollToSection = (sectionId) => {
+    const el = document.getElementById(sectionId);
+    if (el && mainContainerRef.current) {
+      mainContainerRef.current.scrollTo({
+        left: el.offsetLeft,
+        behavior: "smooth",
+      });
+    }
+    setActiveSection(sectionId);
   };
 
   if (loading) return <LoadingScreen />;
 
   return (
-    <div className="portfolio-wrapper">
+    <div
+      className="portfolio-wrapper"
+      style={{
+        overflow: "hidden",
+        height: "100vh",
+        width: "100vw",
+        background: "#eaeaea",
+      }}
+    >
+      {/* CSS For Bento Cards Hover Effects & Insta Card Animation */}
+      <style>{`
+        .bento-card {
+          background: #ffffff;
+          border-radius: 24px;
+          box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+          transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+          position: relative;
+          overflow: hidden;
+        }
+        .hover-animate:hover {
+          transform: translateY(-8px);
+          box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+        .bento-icon-top-right {
+          position: absolute;
+          top: 20px;
+          right: 20px;
+          width: 45px;
+          height: 45px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.4rem;
+        }
+        .bento-button {
+          width: 100%;
+          padding: 12px;
+          border-radius: 50px;
+          border: 1px solid #e0e0e0;
+          background: transparent;
+          font-weight: 600;
+          color: #111;
+          cursor: pointer;
+          transition: background 0.2s, color 0.2s, transform 0.2s ease, opacity 0.2s ease;
+        }
+        .hover-animate-btn:hover {
+          background: #111;
+          color: #fff;
+          transform: scale(1.03);
+          opacity: 0.9;
+        }
+        .player-controls i {
+          color: #888;
+          cursor: pointer;
+          transition: color 0.2s, transform 0.2s;
+        }
+        .player-controls i.hover-icon:hover {
+          color: #0078D4 !important;
+          transform: scale(1.1);
+        }
+        
+        /* --- Instagram Card Hover Effects (Expanding Ripple) --- */
+        .insta-card {
+          position: relative; 
+          overflow: hidden; 
+          background-color: #fff; 
+        }
+        .insta-card > * {
+          position: relative;
+          z-index: 1; 
+        }
+        .insta-card::before {
+          content: "";
+          position: absolute;
+          top: 24px;   
+          right: 24px; 
+          width: 40px; 
+          height: 40px;
+          background-color: #E1306C; 
+          border-radius: 50%; 
+          transform: scale(0); 
+          transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); 
+          z-index: 0; 
+        }
+        .insta-card:hover::before {
+          transform: scale(35); 
+        }
+        .insta-card h3, .insta-card p, .insta-card span, .insta-card .insta-icon, .insta-card .insta-btn {
+          transition: all 0.4s ease !important;
+        }
+        .insta-card:hover .insta-text-main,
+        .insta-card:hover .insta-text-sub,
+        .insta-card:hover .insta-text-body,
+        .insta-card:hover .insta-highlight {
+          color: #ffffff !important;
+        }
+        .insta-card:hover .insta-icon {
+          background-color: transparent !important;
+          font-size: 1.6rem !important; 
+        }
+        .insta-card:hover .insta-btn {
+          background-color: transparent !important;
+          color: #ffffff !important;
+          border: 1px solid rgba(255, 255, 255, 0.5) !important;
+        }
+      `}</style>
+
       <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
       />
 
-      <div
-        className="custom-cursor"
-        style={{ left: `${mousePos.x}px`, top: `${mousePos.y}px` }}
-      ></div>
+      {/* Hidden Audio Element */}
+      <audio ref={audioRef} src="/music1.mp3" preload="metadata" />
+
       <div
         className="scroll-progress-line"
-        style={{ transform: `scaleX(${scrollWidth / 100})` }}
+        style={{
+          transform: `scaleX(${scrollWidth / 100})`,
+          transformOrigin: "left",
+          zIndex: 1000,
+        }}
       ></div>
 
       {selectedImage && (
@@ -221,242 +387,1553 @@ function App() {
         </div>
       )}
 
-     {/* --- FLOATING MUSIC PLAYER --- */}
-<audio
-  ref={audioRef}
-  src={musicInfo.file}
-  loop
-  onTimeUpdate={onTimeUpdate}
-/>
-<div
-  className={`music-player-container ${isPlayerMinimized ? "minimized" : ""}`}
-  onClick={() => {
-    if (isPlayerMinimized) togglePlayerSize(); // expand when circle is clicked
-  }}
->
-  {/* Full player header */}
-  <div className="player-header" onClick={togglePlayerSize}>
-    <strong>{musicInfo.title}</strong> - <span>{musicInfo.artist}</span>
-    <button className="minimize-btn">
-      <i className={`fas ${isPlayerMinimized ? "fa-expand" : "fas fa-minus"}`}></i>
-    </button>
-  </div>
-
-  {/* Full player content */}
-  {!isPlayerMinimized && (
-    <>
-      <div className="player-track">
-        <span className="time-text">{formatTime(currentTime)}</span>
-        <div className="progress-bar-container">
-          <div
-            className="progress-bar-fill"
-            style={{ width: `${(currentTime / duration) * 100}%` }}
-          ></div>
-        </div>
-        <span className="time-text">
-          -{formatTime(duration - currentTime)}
-        </span>
-      </div>
-      <div className="player-controls-row">
-        <button className="player-icon">
-          <i className="fas fa-redo"></i>
-        </button>
-        <button className="player-icon">
-          <i className="fas fa-plus"></i>
-        </button>
-        <button className="player-icon">
-          <i className="fas fa-step-backward"></i>
-        </button>
-        <button className="player-play-btn" onClick={toggleMusic}>
-          <i className={`fas ${isPlaying ? "fa-pause" : "fa-play"}`}></i>
-        </button>
-        <button className="player-icon">
-          <i className="fas fa-step-forward"></i>
-        </button>
-        <button className="player-icon">
-          <i className="fas fa-ellipsis-h"></i>
-        </button>
-        <button className="player-icon">
-          <i className="fas fa-random"></i>
-        </button>
-      </div>
-    </>
-  )}
-</div>
-
       <button
         className={`scroll-up-btn ${showScrollTop ? "pop" : ""}`}
-        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        onClick={() => {
+          if (mainContainerRef.current) {
+            mainContainerRef.current.scrollTo({ left: 0, behavior: "smooth" });
+          }
+        }}
+        title="Go to Start"
       >
-        <i className="fas fa-arrow-up"></i>
+        <i className="fas fa-arrow-left"></i>
       </button>
 
-      <header className="fixed-header">
-        <div className="container header-content">
-          <a href="#home" className="nav-brand">
-            PORTFOLIO
-          </a>
-          <div className={`nav-links ${isMenuOpen ? "open" : ""}`}>
-            <a href="#home" onClick={() => setIsMenuOpen(false)}>
-              Home
-            </a>
-            <a href="#works" onClick={() => setIsMenuOpen(false)}>
-              Projects
-            </a>
-            <a href="#creative" onClick={() => setIsMenuOpen(false)}>
-              Creative
-            </a>
-            <a href="#certificates" onClick={() => setIsMenuOpen(false)}>
-              Certificates
-            </a>
-            <a href="#contact" onClick={() => setIsMenuOpen(false)}>
-              Contact
-            </a>
-          </div>
-          <button
-            className="mobile-menu-btn"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
+      {/* HORIZONTAL MAIN CONTAINER */}
+      <main
+        ref={mainContainerRef}
+        onScroll={handleScroll}
+        style={{
+          display: "flex",
+          flexDirection: "row",
+          overflowX: "auto",
+          overflowY: "hidden",
+          width: "100vw",
+          height: "100vh",
+          scrollSnapType: "x mandatory",
+          scrollBehavior: "smooth",
+        }}
+      >
+        {/* HERO SECTION */}
+        <section
+          id="home"
+          className="reveal-section active"
+          style={{
+            minWidth: "100vw",
+            height: "100vh",
+            scrollSnapAlign: "start",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+            boxSizing: "border-box",
+          }}
+        >
+          {/* Flipped the grid columns: 0.9fr for the 4-grid (left), 1.1fr for the details (right) */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "0.9fr 1.1fr",
+              gap: "24px",
+              width: "100%",
+              maxWidth: "1200px",
+              height: "80vh",
+            }}
           >
-            {isMenuOpen ? "✕" : "☰"}
-          </button>
-        </div>
-      </header>
+            {/* LEFT COLUMN - 2x2 BENTO GRID (Picture & Others) */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gridTemplateRows: "1fr 1fr",
+                gap: "24px",
+              }}
+            >
+              {/* TOP LEFT (1) - PHOTO CARD */}
+              {/* TOP LEFT (1) - PHOTO CARD (Instagram Post Style) */}
+              <div
+                className="bento-card hover-animate"
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  backgroundColor: "#fff",
+                  overflow: "hidden",
+                }}
+              >
+                {/* 1. Header (Profile Pic & Name) */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    {/* Instagram Story Gradient Ring */}
+                    <div style={{
+                      padding: "2px",
+                      background: "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
+                      borderRadius: "50%",
+                      display: "flex"
+                    }}>
+                      <div style={{
+                        width: "28px",
+                        height: "28px",
+                        borderRadius: "50%",
+                        backgroundImage: "url(/profile.png)", // Tiny profile pic
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                        border: "2px solid #fff"
+                      }}></div>
+                    </div>
+                    <span style={{ fontSize: "0.9rem", fontWeight: 600, color: "#262626" }}>
+                      laxsauce_
+                    </span>
+                  </div>
+                  <i className="fas fa-ellipsis-v" style={{ color: "#262626", cursor: "pointer", fontSize: "0.9rem" }}></i>
+                </div>
 
-      <main>
-        {/* HERO SECTION - Always active initially */}
-        <section id="home" className="hero reveal-section active">
-          <div className="container hero-grid">
-            <div className="hero-text">
-              <h2 className="greeting">Hi There!</h2>
-              <h1 className="name-title reveal">I'm Olbido</h1>
-              <p className="hero-sub">
-                {roleText}
-                <span className="cursor">|</span>
-              </p>
-              <div className="cta-group">
-                <a href="/olbido.pdf" target="_blank" className="btn-outline">
-                  Resume
-                </a>
-                <a href="#contact" className="btn-solid">
-                  Let's Talk
-                </a>
+                {/* 2. Main Square Image */}
+                <div
+                  style={{
+                    flex: 1, // Automatically fills the middle space
+                    width: "100%",
+                    backgroundImage: "url(/profile.png)", // Replace with your main photo
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    backgroundColor: "#fafafa"
+                  }}
+                ></div>
+
+                {/* 3. Action Bar (Like, Comment, Share, Save) */}
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 16px" }}>
+                  <div style={{ display: "flex", gap: "16px", fontSize: "1.3rem", color: "#262626" }}>
+                    {/* Heart icon with a fun red hover effect */}
+                    <i 
+                      className="far fa-heart" 
+                      style={{ cursor: "pointer", transition: "color 0.2s" }} 
+                      onMouseEnter={(e) => {
+                        e.target.className = "fas fa-heart";
+                        e.target.style.color = "#ed4956";
+                      }} 
+                      onMouseLeave={(e) => {
+                        e.target.className = "far fa-heart";
+                        e.target.style.color = "#262626";
+                      }}
+                    ></i>
+                    <i className="far fa-comment" style={{ cursor: "pointer" }}></i>
+                    <i className="far fa-paper-plane" style={{ cursor: "pointer" }}></i>
+                  </div>
+                  <i className="far fa-bookmark" style={{ fontSize: "1.3rem", color: "#262626", cursor: "pointer" }}></i>
+                </div>
+              </div>
+
+              {/* TOP RIGHT (2) - PROFILE CARD */}
+              <div
+                className="bento-card hover-animate insta-card"
+                style={{
+                  padding: "24px",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                {/* TOP HEADER: Name and Icon aligned */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                  }}
+                >
+                  <div>
+                    <h3
+                      className="insta-text-main"
+                      style={{
+                        fontSize: "1.3rem",
+                        fontWeight: 700,
+                        color: "#111",
+                        margin: "0 0 4px 0",
+                      }}
+                    >
+                    </h3>
+                    <p
+                      className="insta-text-sub"
+                      style={{ fontSize: "0.9rem", color: "#999", margin: 0 }}
+                    >
+                      @laxsauce_
+                    </p>
+                  </div>
+
+                  <div
+                    className="insta-icon"
+                    style={{
+                      background: "#E1306C",
+                      color: "#fff",
+                      width: "40px",
+                      height: "40px",
+                      borderRadius: "12px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "1.2rem",
+                    }}
+                  >
+                    <i className="fab fa-instagram"></i>
+                  </div>
+                </div>
+
+                {/* BODY TEXT */}
+                <p
+                  className="insta-text-body"
+                  style={{
+                    fontSize: "1rem",
+                    color: "#333",
+                    lineHeight: "1.5",
+                    margin: "16px 0",
+                  }}
+                >
+                  <span
+                    className="insta-highlight"
+                    style={{ color: "#E1306C" }}
+                  >
+                    @coding
+                  </span>{" "}
+                  full-stack applications <br />
+                  <span
+                    className="insta-highlight"
+                    style={{ color: "#E1306C" }}
+                  >
+                    @designing
+                  </span>{" "}
+                  user-centric layouts <br />
+                  <span
+                    className="insta-highlight"
+                    style={{ color: "#E1306C" }}
+                  >
+                    @fixing
+                  </span>{" "}
+                  IT infrastructure
+                </p>
+                {/* BUTTON */}
+                <button
+                  className="bento-button hover-animate-btn insta-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    window.open(
+                      "https://www.instagram.com/laxsauce_/",
+                      "_blank",
+                      "noopener,noreferrer",
+                    );
+                  }}
+                >
+                  View profile
+                </button>
+              </div>
+
+              {/* BOTTOM LEFT (3) - MUSIC PLAYER */}
+              {/* BOTTOM LEFT (3) - MUSIC PLAYER */}
+              <div
+                className="bento-card hover-animate music-card"
+                style={{
+                  padding: "24px",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div
+                  className="bento-icon-top-right music-icon-bg"
+                  style={{ background: "#1DB954", color: "#fff" }}
+                >
+                  <i className="fab fa-spotify"></i>
+                </div>
+
+                <div
+                  style={{
+                    width: "80px",
+                    height: "80px",
+                    borderRadius: "12px",
+                    backgroundImage: "url(/sonata.png)",
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
+                  }}
+                ></div>
+                <div style={{ marginTop: "16px" }}>
+                  <h3
+                    style={{
+                      fontSize: "1.1rem",
+                      fontWeight: 700,
+                      color: "#111",
+                      margin: "0 0 2px 0", // Slightly reduced to keep the artist name close
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    Remember Me
+                  </h3>
+
+                  {/* Changed to div for a new line and added fontSize to make it smaller */}
+                  <div
+                    style={{
+                      color: "#333",
+                      fontWeight: 500,
+                      fontSize: "0.85rem",
+                      marginBottom: "4px",
+                    }}
+                  >
+                   <span> Renz Verano</span>
+                  </div>
+
+                  <p style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}>
+                    {isPlaying ? "Now Playing" : "Paused"}
+                  </p>
+                </div>
+
+                {/* Progress Bar */}
+                <div style={{ margin: "12px 0" }}>
+                  <div
+                    className="progress-track"
+                    style={{
+                      width: "100%",
+                      height: "4px",
+                      background: "#e0e0e0",
+                      borderRadius: "2px",
+                      cursor: "pointer",
+                    }}
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const x = e.clientX - rect.left;
+                      const percent = x / rect.width;
+                      if (audioRef.current && duration) {
+                        audioRef.current.currentTime = percent * duration;
+                      }
+                    }}
+                  >
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${duration ? (currentTime / duration) * 100 : 0}%`,
+                        height: "100%",
+                        background: "#FF3366",
+                        borderRadius: "2px",
+                        transition: "width 0.1s",
+                      }}
+                    ></div>
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: "0.7rem",
+                      color: "#999",
+                      marginTop: "4px",
+                    }}
+                  >
+                    <span>
+                      {Math.floor(currentTime / 60)}:
+                      {Math.floor(currentTime % 60)
+                        .toString()
+                        .padStart(2, "0")}
+                    </span>
+                    <span>
+                      {Math.floor(duration / 60)}:
+                      {Math.floor(duration % 60)
+                        .toString()
+                        .padStart(2, "0")}
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  className="player-controls"
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    gap: "20px",
+                    alignItems: "center",
+                    padding: "10px 16px",
+                    background: "#f9f9f9",
+                    borderRadius: "50px",
+                    marginTop: "8px",
+                  }}
+                >
+                  <i
+                    className="fas fa-backward hover-icon"
+                    style={{ color: "#666" }}
+                    onClick={() => {
+                      if (audioRef.current) {
+                        audioRef.current.currentTime = 0;
+                      }
+                    }}
+                  ></i>
+                  <i
+                    className={`fas ${isPlaying ? "fa-pause" : "fa-play"} hover-icon`}
+                    style={{ fontSize: "1.2rem", color: "#111" }}
+                    onClick={() => {
+                      if (audioRef.current) {
+                        if (isPlaying) {
+                          audioRef.current.pause();
+                        } else {
+                          audioRef.current.play();
+                        }
+                        setIsPlaying(!isPlaying);
+                      }
+                    }}
+                  ></i>
+                  <i
+                    className="fas fa-forward hover-icon"
+                    style={{ color: "#666" }}
+                    onClick={() => {
+                      if (audioRef.current && duration) {
+                        audioRef.current.currentTime = Math.min(
+                          audioRef.current.currentTime + 10,
+                          duration,
+                        );
+                      }
+                    }}
+                  ></i>
+                  <i
+                    className="fas fa-volume-up hover-icon"
+                    style={{ color: "#666" }}
+                  ></i>
+                </div>
+              </div>
+              {/* BOTTOM RIGHT (4) - DYNAMIC STATS & TECH CARD */}
+              <div
+                className="bento-card hover-animate stats-card"
+                style={{
+                  padding: "24px",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                {/* Changed top right icon background to gray */}
+                <div
+                  className="bento-icon-top-right stats-icon-bg"
+                  style={{ background: "#555555", color: "#fff" }}
+                >
+                  <i className="fas fa-code"></i>
+                </div>
+
+                {/* DYNAMIC 80x80 BOX */}
+                <div
+                  style={{
+                    width: "80px",
+                    height: "80px",
+                    borderRadius: "12px",
+                    background:
+                      activeStatsView === "stats" ? "#111" : "transparent",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    boxShadow:
+                      activeStatsView === "stats"
+                        ? "0 4px 10px rgba(0,0,0,0.1)"
+                        : "none",
+                    overflow: "hidden",
+                  }}
+                >
+                  {activeStatsView === "stats" && (
+                    <div
+                      style={{
+                        textAlign: "center",
+                        color: "#fff",
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "center",
+                        alignItems: "center",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: "2.2rem",
+                          fontWeight: 900,
+                          lineHeight: "1",
+                        }}
+                      >
+                        {visitCount}
+                      </span>
+                      <div
+                        style={{
+                          fontSize: "0.55rem",
+                          fontWeight: 700,
+                          marginTop: "4px",
+                          letterSpacing: "2px",
+                          color: "#00E5FF",
+                        }}
+                      >
+                        VISITS
+                      </div>
+                    </div>
+                  )}
+
+                  {activeStatsView === "html" && (
+                    <i
+                      className="fab fa-html5"
+                      style={{ fontSize: "4rem", color: "#E34F26" }}
+                    ></i>
+                  )}
+
+                  {activeStatsView === "css" && (
+                    <i
+                      className="fab fa-css3-alt"
+                      style={{ fontSize: "4rem", color: "#1572B6" }}
+                    ></i>
+                  )}
+
+                  {activeStatsView === "js" && (
+                    <i
+                      className="fab fa-js"
+                      style={{ fontSize: "4rem", color: "#F7DF1E" }}
+                    ></i>
+                  )}
+
+                  {activeStatsView === "php" && (
+                    <i
+                      className="fab fa-php"
+                      style={{ fontSize: "4rem", color: "#777BB4" }}
+                    ></i>
+                  )}
+
+                  {activeStatsView === "laravel" && (
+                    <i
+                      className="fab fa-laravel"
+                      style={{ fontSize: "4rem", color: "#FF2D20" }}
+                    ></i>
+                  )}
+                </div>
+
+                {/* DYNAMIC TEXT INFO */}
+                <div style={{ marginTop: "16px" }}>
+                  {activeStatsView === "stats" && (
+                    <>
+                      <h3
+                        style={{
+                          fontSize: "1.1rem",
+                          fontWeight: 700,
+                          color: "#111",
+                          margin: "0 0 4px 0",
+                        }}
+                      >
+                        Portfolio Analytics
+                      </h3>
+                      <p
+                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                      >
+                        Total lifetime views
+                      </p>
+                    </>
+                  )}
+                  {activeStatsView === "html" && (
+                    <>
+                      <h3
+                        style={{
+                          fontSize: "1.1rem",
+                          fontWeight: 700,
+                          color: "#111",
+                          margin: "0 0 4px 0",
+                        }}
+                      >
+                        HTML5
+                      </h3>
+                      <p
+                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                      >
+                        Structure & Semantics
+                      </p>
+                    </>
+                  )}
+                  {activeStatsView === "css" && (
+                    <>
+                      <h3
+                        style={{
+                          fontSize: "1.1rem",
+                          fontWeight: 700,
+                          color: "#111",
+                          margin: "0 0 4px 0",
+                        }}
+                      >
+                        CSS3 / Tailwind
+                      </h3>
+                      <p
+                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                      >
+                        Styling & Animations
+                      </p>
+                    </>
+                  )}
+                  {activeStatsView === "js" && (
+                    <>
+                      <h3
+                        style={{
+                          fontSize: "1.1rem",
+                          fontWeight: 700,
+                          color: "#111",
+                          margin: "0 0 4px 0",
+                        }}
+                      >
+                        JavaScript
+                      </h3>
+                      <p
+                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                      >
+                        Interactive Logic
+                      </p>
+                    </>
+                  )}
+                  {activeStatsView === "php" && (
+                    <>
+                      <h3
+                        style={{
+                          fontSize: "1.1rem",
+                          fontWeight: 700,
+                          color: "#111",
+                          margin: "0 0 4px 0",
+                        }}
+                      >
+                        PHP
+                      </h3>
+                      <p
+                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                      >
+                        Backend processing
+                      </p>
+                    </>
+                  )}
+                  {activeStatsView === "laravel" && (
+                    <>
+                      <h3
+                        style={{
+                          fontSize: "1.1rem",
+                          fontWeight: 700,
+                          color: "#111",
+                          margin: "0 0 4px 0",
+                        }}
+                      >
+                        Laravel
+                      </h3>
+                      <p
+                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                      >
+                        Framework architecture
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                {/* CLICKABLE NAVIGATION BUTTONS */}
+                <div
+                  className="player-controls"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "10px 16px",
+                    background: "#f9f9f9",
+                    borderRadius: "50px",
+                    marginTop: "16px",
+                  }}
+                >
+                  {/* Changed active state color to gray */}
+                  <i
+                    className="fas fa-eye hover-icon"
+                    onClick={() => setActiveStatsView("stats")}
+                    style={{
+                      color: activeStatsView === "stats" ? "#555555" : "#111",
+                    }}
+                    title="Stats"
+                  ></i>
+                  <i
+                    className="fab fa-html5 hover-icon"
+                    onClick={() => setActiveStatsView("html")}
+                    style={{
+                      color: activeStatsView === "html" ? "#E34F26" : "#111",
+                    }}
+                    title="HTML"
+                  ></i>
+                  <i
+                    className="fab fa-css3-alt hover-icon"
+                    onClick={() => setActiveStatsView("css")}
+                    style={{
+                      color: activeStatsView === "css" ? "#1572B6" : "#111",
+                    }}
+                    title="CSS"
+                  ></i>
+                  <i
+                    className="fab fa-js hover-icon"
+                    onClick={() => setActiveStatsView("js")}
+                    style={{
+                      color: activeStatsView === "js" ? "#F7DF1E" : "#111",
+                    }}
+                    title="JavaScript"
+                  ></i>
+                  <i
+                    className="fab fa-php hover-icon"
+                    onClick={() => setActiveStatsView("php")}
+                    style={{
+                      color: activeStatsView === "php" ? "#777BB4" : "#111",
+                    }}
+                    title="PHP"
+                  ></i>
+                  <i
+                    className="fab fa-laravel hover-icon"
+                    onClick={() => setActiveStatsView("laravel")}
+                    style={{
+                      color: activeStatsView === "laravel" ? "#FF2D20" : "#111",
+                    }}
+                    title="Laravel"
+                  ></i>
+                </div>
               </div>
             </div>
 
-            <div className="hero-visual">
-              <div className="resume-card">
-                <div className="card-header">
-                  <div className="profile-dot"></div>
-                  <span>Resume Summary</span>
+            {/* RIGHT COLUMN - ABOUT ME & SKILLS (Details) */}
+           {/* RIGHT COLUMN - ABOUT ME & SKILLS (Browser Window Style) */}
+            <div
+              className="win-window hover-animate"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                overflow: "hidden",
+                height: "100%", // Ensures it matches the height of the left grid
+              }}
+            >
+              {/* 1. Browser Title Bar */}
+              <div className="win-titlebar">
+                <div className="win-titlebar-title">
+                  <i className="fab fa-chrome" style={{ color: "#0078D4" }}></i> Developer Profile
                 </div>
-                <div className="card-body relative-body">
-                  <div className="photo-slot">
-                    <img src="/profile.png" alt="Profile" />
-                  </div>
-                  <div className="card-info">
-                    <h3 className="card-name">Olbido, Maximino Jr.</h3>
-                    <p className="card-edu">Tagoloan Community College</p>
-                    <div className="card-divider"></div>
-                    <strong className="skill-title">Technical Skills</strong>
-                    <ul className="card-skills">
-                      <li>• Microsoft Office (Word, Excel, PowerPoint)</li>
-                      <li>• Adobe Photoshop</li>
-                      <li>• PC Troubleshooting & OS Formatting</li>
-                    </ul>
-
-                    <strong className="skill-title">Creative Skills</strong>
-                    <ul className="card-skills">
-                      <li>• Graphic Design</li>
-                      <li>• Layout Design</li>
-                      <li>• Canva</li>
-                      <li>• Picsart</li>
-                      <li>• CapCut / Video Editing</li>
-                    </ul>
-
-                    <strong className="skill-title">
-                      Academic / Programming Skills
-                    </strong>
-                    <ul className="card-skills">
-                      <li>• Web Development (HTML, CSS, JavaScript, PHP)</li>
-                      <li>• UI/UX Design</li>
-                      <li>• Basic Coding</li>
-                      <li>• MySQL / Database Management</li>
-                    </ul>
-                  </div>
+                <div className="win-titlebar-controls">
+                  <button className="win-btn"><i className="fas fa-minus"></i></button>
+                  <button className="win-btn"><i className="fas fa-expand"></i></button>
+                  <button className="win-btn close"><i className="fas fa-times"></i></button>
                 </div>
-                <div className="card-badge">Available for OJT</div>
               </div>
+
+              {/* 2. Browser Address Bar */}
+              <div 
+                style={{ 
+                  padding: "8px 12px", 
+                  background: "#f3f3f3", 
+                  borderBottom: "1px solid var(--win-border)", 
+                  display: "flex", 
+                  alignItems: "center", 
+                  gap: "12px" 
+                }}
+              >
+                <div style={{ display: "flex", gap: "8px", color: "#666", fontSize: "0.9rem" }}>
+                  <i className="fas fa-arrow-left" style={{ cursor: "pointer" }}></i>
+                  <i className="fas fa-arrow-right" style={{ cursor: "pointer", opacity: 0.3 }}></i>
+                  <i className="fas fa-redo" style={{ cursor: "pointer" }}></i>
+                </div>
+                <div 
+                  style={{ 
+                    flex: 1, 
+                    background: "#fff", 
+                    padding: "4px 12px", 
+                    borderRadius: "4px", 
+                    border: "1px solid #ddd", 
+                    fontSize: "0.85rem", 
+                    color: "#333", 
+                    display: "flex", 
+                    alignItems: "center", 
+                    gap: "8px",
+                    boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)"
+                  }}
+                >
+                  <i className="fas fa-lock" style={{ fontSize: "0.75rem", color: "#107C10" }}></i>
+                  <span>https://https://portfolio-chopsuey.vercel.app/profile</span>
+                </div>
+              </div>
+
+              {/* 3. Browser Content Area (Your Details) */}
+              <div
+                className="win-body"
+                style={{
+                  padding: "40px",
+                  display: "flex",
+                  flexDirection: "column",
+                  overflowY: "auto",
+                  flex: 1,
+                  background: "#ffffff"
+                }}
+              >
+                <h1
+                  style={{
+                    fontSize: "3rem",
+                    fontWeight: 700,
+                    color: "#111",
+                    marginBottom: "8px",
+                    letterSpacing: "-1px",
+                  }}
+                >
+                  Maximino Jr. Olbido
+                </h1>
+                <h2
+                  style={{
+                    fontSize: "1.2rem",
+                    fontWeight: 500,
+                    color: "#0078D4",
+                    marginBottom: "24px",
+                  }}
+                >
+                  {roleText}
+                  <span className="cursor" style={{ color: "#111" }}>
+                    |
+                  </span>
+                </h2>
+
+                <div
+                  style={{
+                    fontSize: "1.05rem",
+                    color: "#555",
+                    lineHeight: "1.7",
+                    marginBottom: "32px",
+                  }}
+                >
+                  <p>
+                    I am a 4th-year student at Tagoloan Community College with a
+                    strong drive for building seamless digital experiences. My
+                    expertise bridges software development and hardware
+                    infrastructure—ranging from crafting full-stack web
+                    applications and interactive UIs to PC troubleshooting and
+                    network configurations throughout the office.
+                  </p>
+                </div>
+
+                <h3
+                  style={{
+                    fontSize: "0.85rem",
+                    fontWeight: 700,
+                    color: "#999",
+                    textTransform: "uppercase",
+                    letterSpacing: "1px",
+                    marginBottom: "16px",
+                  }}
+                >
+                  My Arsenal
+                </h3>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "10px",
+                    marginTop: "auto",
+                  }}
+                >
+                  {[
+                    "Laravel",
+                    "PHP",
+                    "Tailwind CSS",
+                    "JavaScript",
+                    "Flutter",
+                    "Photoshop",
+                    "Hardware Tech",
+                    "Networking",
+                  ].map((skill) => (
+                    <span
+                      key={skill}
+                      className="skill-badge"
+                      style={{
+                        background: "#f5f5f5",
+                        padding: "8px 16px",
+                        borderRadius: "12px",
+                        fontSize: "0.85rem",
+                        color: "#333",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ABOUT ME SECTION */}
+      {/* ABOUT ME SECTION */}
+        <section
+          id="about"
+          className="reveal-section"
+          style={{
+            minWidth: "100vw",
+            height: "100vh",
+            scrollSnapAlign: "start",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+            boxSizing: "border-box",
+          }}
+        >
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1.1fr 0.9fr",
+              gap: "24px",
+              width: "100%",
+              maxWidth: "1200px",
+              height: "80vh",
+            }}
+          >
+            {/* LEFT COLUMN - TEXT CONTENT */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                padding: "20px 40px",
+              }}
+            >
+              {/* LEFT COLUMN - TEXT CONTENT (Browser Window Style) */}
+              <motion.div
+                initial={{ opacity: 0, x: -50 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.8 }}
+                className="win-window hover-animate"
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  overflow: "hidden",
+                  height: "100%", // Match height of the grid
+                }}
+              >
+                {/* 1. Browser Title Bar */}
+                <div className="win-titlebar">
+                 <div className="win-titlebar-title">
+                  <i className="fab fa-chrome" style={{ color: "#0078D4" }}></i> About Me
+                </div>
+                  <div className="win-titlebar-controls">
+                    <button className="win-btn"><i className="fas fa-minus"></i></button>
+                    <button className="win-btn"><i className="fas fa-expand"></i></button>
+                    <button className="win-btn close"><i className="fas fa-times"></i></button>
+                  </div>
+                </div>
+
+                {/* 2. Browser Address Bar */}
+                <div 
+                  style={{ 
+                    padding: "8px 12px", 
+                    background: "#f3f3f3", 
+                    borderBottom: "1px solid var(--win-border)", 
+                    display: "flex", 
+                    alignItems: "center", 
+                    gap: "12px" 
+                  }}
+                >
+                  <div style={{ display: "flex", gap: "8px", color: "#666", fontSize: "0.9rem" }}>
+                    <i className="fas fa-arrow-left" style={{ cursor: "pointer" }}></i>
+                    <i className="fas fa-arrow-right" style={{ cursor: "pointer", opacity: 0.3 }}></i>
+                    <i className="fas fa-redo" style={{ cursor: "pointer" }}></i>
+                  </div>
+                  <div 
+                    style={{ 
+                      flex: 1, 
+                      background: "#fff", 
+                      padding: "4px 12px", 
+                      borderRadius: "4px", 
+                      border: "1px solid #ddd", 
+                      fontSize: "0.85rem", 
+                      color: "#333", 
+                      display: "flex", 
+                      alignItems: "center", 
+                      gap: "8px",
+                      boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)"
+                    }}
+                  >
+                    <i className="fas fa-lock" style={{ fontSize: "0.75rem", color: "#107C10" }}></i>
+                    <span>https://https://portfolio-chopsuey.vercel.app/hobbies</span>
+                  </div>
+                </div>
+
+                {/* 3. Browser Content Area */}
+                <div
+                  className="win-body"
+                  style={{
+                    padding: "40px",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "center",
+                    overflowY: "auto",
+                    flex: 1,
+                    background: "#ffffff"
+                  }}
+                >
+                  <p className="section-label" style={{ marginBottom: "12px" }}>GET TO KNOW ME</p>
+                  <h2 className="section-title" style={{ fontSize: "3rem", marginBottom: "20px" }}>
+                    My <span>Hobbies</span>
+                  </h2>
+                <p style={{ fontSize: "1.05rem", color: "#555", lineHeight: "1.7", marginBottom: "28px" }}>
+                    When I'm not deep into coding, you'll usually find me playing online games. 
+                    Whether I'm grinding ranked matchmaking, exploring massive open worlds, or just 
+                    hanging out with friends on Discord, I love immersing myself in competitive and 
+                    cooperative gaming universes to unwind after a long day of development.
+                  </p>
+
+                  {/* Hobby Tags */}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                    {["Gaming", "Basketball", "Music", "Photography", "Travel", "Coding"].map((hobby, idx) => (
+                      <motion.span
+                        key={hobby}
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        whileInView={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: idx * 0.1 }}
+                        style={{
+                          background: "#f0f0f0",
+                          padding: "8px 18px",
+                          borderRadius: "50px",
+                          fontSize: "0.9rem",
+                          fontWeight: 600,
+                          color: "#333",
+                          boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+                        }}
+                      >
+                        {hobby}
+                      </motion.span>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* RIGHT COLUMN - 2 TOP CARDS + 1 BOTTOM RECTANGLE */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gridTemplateRows: "auto 1fr", // Let top cards size naturally, bottom card fills the rest
+                gap: "20px",
+                height: "100%",
+                padding: "10px 0" // Give a tiny bit of breathing room inside the 80vh container
+              }}
+            >
+              {/* TOP LEFT CARD - GAMING (Instagram hover) */}
+            {/* TOP LEFT CARD - GAMING (Discord Video Style with Ripple Hover) */}
+             {/* TOP LEFT CARD - DOTA 2 (Steam Light Theme w/ Status Dot) */}
+              <motion.div
+                className="bento-card hover-animate steam-card-light"
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5 }}
+                style={{
+                  padding: "20px",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  backgroundColor: "#ffffff", // Light Theme White
+                  border: "1px solid #e3e5e8", // Light theme border
+                }}
+              >
+                {/* CSS specifically for the Steam Expanding Ripple Hover */}
+                <style>{`
+                  .steam-card-light {
+                    position: relative; 
+                    overflow: hidden; 
+                  }
+                  .steam-card-light > * {
+                    position: relative;
+                    z-index: 1; 
+                  }
+                  .steam-card-light::before {
+                    content: "";
+                    position: absolute;
+                    top: 24px;   
+                    right: 24px; 
+                    width: 40px; 
+                    height: 40px;
+                    background-color: #2a475e; /* Steam Dark Navy for the hover ripple */
+                    border-radius: 50%; 
+                    transform: scale(0); 
+                    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); 
+                    z-index: 0; 
+                  }
+                  .steam-card-light:hover::before {
+                    transform: scale(35); 
+                  }
+                  /* Makes text turn white when hovered */
+                  .steam-card-light:hover h3, 
+                  .steam-card-light:hover span, 
+                  .steam-card-light:hover i {
+                    color: #ffffff !important;
+                    transition: color 0.3s ease;
+                  }
+                `}</style>
+
+                {/* Activity Header */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
+                  <h3 style={{ fontSize: "0.75rem", fontWeight: 800, color: "#90ba3c", textTransform: "uppercase", margin: 0, letterSpacing: "0.5px" }}>
+                    Currently In-Game
+                  </h3>
+                  {/* Changed Steam icon to Dark Blue */}
+                  <i className="fab fa-steam" style={{ color: "#2a475e", fontSize: "1.2rem" }}></i>
+                </div>
+
+                {/* Game Info Row */}
+                <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
+                  
+                  {/* Dota 2 Live Video Container */}
+                  <div style={{ position: "relative", width: "65px", height: "65px", flexShrink: 0 }}>
+                    <video
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      src="queen.mp4"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        borderRadius: "12px", 
+                        boxShadow: "0 4px 10px rgba(0,0,0,0.1)" 
+                      }}
+                    />
+                    {/* Steam green circle status dot (Matches the Discord style) */}
+                    <div style={{
+                      position: "absolute",
+                      bottom: "-4px",
+                      right: "-4px",
+                      width: "16px",
+                      height: "16px",
+                      backgroundColor: "#90ba3c", // Steam Green
+                      borderRadius: "50%",
+                      border: "3px solid #ffffff", // White border to match background
+                      zIndex: 2
+                    }}></div>
+                  </div>
+                  
+                  {/* Steam Text Layout */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                    <span style={{ fontSize: "1rem", fontWeight: 700, color: "#060607" }}>Dota 2</span>
+                    <span style={{ fontSize: "0.85rem", color: "#4e5058" }}>Competitive esports</span>
+                    <span style={{ fontSize: "0.85rem", color: "#4e5058" }}>Ranked Matchmaking</span>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* TOP RIGHT CARD - BASKETBALL (Instagram hover) */}
+             {/* TOP RIGHT CARD - GENSHIN IMPACT (Discord Light Theme) */}
+              <motion.div
+                className="bento-card hover-animate discord-card"
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5 }}
+                style={{
+                  padding: "20px",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  backgroundColor: "#ffffff", // Changed to White
+                  border: "1px solid #e3e5e8", // Light theme border
+                }}
+              >
+                {/* CSS specifically for the Discord Expanding Ripple Hover */}
+                <style>{`
+                  .discord-card {
+                    position: relative; 
+                    overflow: hidden; 
+                  }
+                  .discord-card > * {
+                    position: relative;
+                    z-index: 1; 
+                  }
+                  .discord-card::before {
+                    content: "";
+                    position: absolute;
+                    top: 24px;   
+                    right: 24px; 
+                    width: 40px; 
+                    height: 40px;
+                    background-color: #5865F2; /* Discord Blurple */
+                    border-radius: 50%; 
+                    transform: scale(0); 
+                    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); 
+                    z-index: 0; 
+                  }
+                  .discord-card:hover::before {
+                    transform: scale(35); 
+                  }
+                  /* Makes text turn white when hovered */
+                  .discord-card:hover h3, 
+                  .discord-card:hover span, 
+                  .discord-card:hover i {
+                    color: #ffffff !important;
+                    transition: color 0.3s ease;
+                  }
+                `}</style>
+
+                {/* Activity Header */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
+                  <h3 style={{ fontSize: "0.75rem", fontWeight: 800, color: "#4e5058", textTransform: "uppercase", margin: 0, letterSpacing: "0.5px" }}>
+                    Playing a game
+                  </h3>
+                  <i className="fab fa-discord" style={{ color: "#5865F2", fontSize: "1.2rem" }}></i>
+                </div>
+
+                {/* Game Info Row */}
+                <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
+                  
+                  {/* Genshin Impact Video Container */}
+                  <div style={{ position: "relative", width: "65px", height: "65px", flexShrink: 0 }}>
+                    <video
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      src="/yelan.mp4" /* Pointing to your Yelan video! */
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        borderRadius: "12px", 
+                        boxShadow: "0 4px 10px rgba(0,0,0,0.1)" // Softened the shadow for light theme
+                      }}
+                    />
+                    {/* Tiny green online status dot */}
+                    <div style={{
+                      position: "absolute",
+                      bottom: "-4px",
+                      right: "-4px",
+                      width: "16px",
+                      height: "16px",
+                      backgroundColor: "#23A559",
+                      borderRadius: "50%",
+                      border: "3px solid #ffffff", // Matches the new white background
+                      zIndex: 2
+                    }}></div>
+                  </div>
+                  
+                  {/* Discord Text Layout */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                    <span style={{ fontSize: "1rem", fontWeight: 700, color: "#060607" }}>Genshin Impact</span>
+                    <span style={{ fontSize: "0.85rem", color: "#4e5058" }}>Action RPG</span>
+                    <span style={{ fontSize: "0.85rem", color: "#4e5058" }}>Playing as Yelan 🎲</span>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* BOTTOM RECTANGLE - CAROUSEL (Instagram Post Style) */}
+              <motion.div
+                className="bento-card hover-animate"
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                style={{
+                  gridColumn: "1 / -1", // Spans both columns
+                  display: "flex",
+                  flexDirection: "column",
+                  backgroundColor: "#fff",
+                  overflow: "hidden",
+                }}
+              >
+                {/* 1. Header (Profile Pic & Name) */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 16px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    {/* Instagram Story Gradient Ring */}
+                    <div style={{
+                      padding: "2px",
+                      background: "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
+                      borderRadius: "50%",
+                      display: "flex"
+                    }}>
+                      <div style={{
+                        width: "28px",
+                        height: "28px",
+                        borderRadius: "50%",
+                        backgroundImage: "url(/profile.png)",
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                        border: "2px solid #fff"
+                      }}></div>
+                    </div>
+                    <span style={{ fontSize: "0.9rem", fontWeight: 600, color: "#262626" }}>
+                      laxsauce_
+                    </span>
+                  </div>
+                  <i className="fas fa-ellipsis-v" style={{ color: "#262626", cursor: "pointer", fontSize: "0.9rem" }}></i>
+                </div>
+
+                {/* 2. Main Image (Dynamic Carousel) - Uses flex: 1 to auto-fit remaining height */}
+                <div
+                  style={{
+                    flex: 1,
+                    width: "100%",
+                    minHeight: "100px", // Ensures it doesn't collapse too much on small screens
+                    position: "relative",
+                    backgroundColor: "#fafafa"
+                  }}
+                >
+                  <motion.img
+                    key={`${activeCarouselView}-${carouselIdx}`}
+                    src={
+                      activeCarouselView === "sunsets" ? sunsetImages[carouselIdx] :
+                      activeCarouselView === "food" ? foodImages[carouselIdx] :
+                      activeCarouselView === "cat" ? catImages[carouselIdx] : 
+                      activeCarouselView === "anime" ? animeImages[carouselIdx] : personImages[carouselIdx]
+                    }
+                    alt={activeCarouselView}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.4 }}
+                    style={{ 
+                      width: "100%", 
+                      height: "100%", 
+                      objectFit: "cover",
+                      position: "absolute",
+                      top: 0,
+                      left: 0
+                    }}
+                  />
+                </div>
+
+                {/* 3. Action Bar (Like, Comment, Share, Save) */}
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 16px 4px 16px" }}>
+                  <div style={{ display: "flex", gap: "16px", fontSize: "1.2rem", color: "#262626" }}>
+                    <i 
+                      className="far fa-heart" 
+                      style={{ cursor: "pointer", transition: "color 0.2s" }} 
+                      onMouseEnter={(e) => {
+                        e.target.className = "fas fa-heart";
+                        e.target.style.color = "#ed4956";
+                      }} 
+                      onMouseLeave={(e) => {
+                        e.target.className = "far fa-heart";
+                        e.target.style.color = "#262626";
+                      }}
+                    ></i>
+                    <i className="far fa-comment" style={{ cursor: "pointer" }}></i>
+                    <i className="far fa-paper-plane" style={{ cursor: "pointer" }}></i>
+                  </div>
+                  <i className="far fa-bookmark" style={{ fontSize: "1.2rem", color: "#262626", cursor: "pointer" }}></i>
+                </div>
+
+                {/* 4. Caption & Interactive Buttons */}
+                <div style={{ padding: "0 16px 16px 16px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                  
+                  {/* IG Caption */}
+                  <div style={{ fontSize: "0.85rem", color: "#262626", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <span style={{ fontWeight: 600, marginRight: "6px" }}>laxsauce_</span>
+                    {activeCarouselView === "sunsets" ? "Beautiful weather & sunsets 🌅" :
+                     activeCarouselView === "food" ? "Delicious favorite foods 🍔" :
+                     activeCarouselView === "cat" ? "My favorite pets 🐾" : 
+                     activeCarouselView === "anime" ? "Anime I love 📺" : "My favorite person ❤️"}
+                  </div>
+
+                  {/* INTERACTIVE BUTTON ROW (Clicking these changes the image) */}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "2px" }}>
+                    
+                    <button
+                      onClick={() => { setActiveCarouselView("sunsets"); setCarouselIdx(0); }}
+                      style={{
+                        display: "flex", alignItems: "center", gap: "4px",
+                        padding: "4px 10px", borderRadius: "20px", border: "none",
+                        background: activeCarouselView === "sunsets" ? "#ed4956" : "#f0f0f0",
+                        color: activeCarouselView === "sunsets" ? "#fff" : "#262626",
+                        cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s"
+                      }}
+                    >
+                      <i className="fas fa-sun"></i> Sunsets
+                    </button>
+
+                    <button
+                      onClick={() => { setActiveCarouselView("food"); setCarouselIdx(0); }}
+                      style={{
+                        display: "flex", alignItems: "center", gap: "4px",
+                        padding: "4px 10px", borderRadius: "20px", border: "none",
+                        background: activeCarouselView === "food" ? "#ed4956" : "#f0f0f0",
+                        color: activeCarouselView === "food" ? "#fff" : "#262626",
+                        cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s"
+                      }}
+                    >
+                      <i className="fas fa-utensils"></i> Food
+                    </button>
+
+                    <button
+                      onClick={() => { setActiveCarouselView("cat"); setCarouselIdx(0); }}
+                      style={{
+                        display: "flex", alignItems: "center", gap: "4px",
+                        padding: "4px 10px", borderRadius: "20px", border: "none",
+                        background: activeCarouselView === "cat" ? "#ed4956" : "#f0f0f0",
+                        color: activeCarouselView === "cat" ? "#fff" : "#262626",
+                        cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s"
+                      }}
+                    >
+                      <i className="fas fa-paw"></i> Pets
+                    </button>
+
+                    <button
+                      onClick={() => { setActiveCarouselView("anime"); setCarouselIdx(0); }}
+                      style={{
+                        display: "flex", alignItems: "center", gap: "4px",
+                        padding: "4px 10px", borderRadius: "20px", border: "none",
+                        background: activeCarouselView === "anime" ? "#ed4956" : "#f0f0f0",
+                        color: activeCarouselView === "anime" ? "#fff" : "#262626",
+                        cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s"
+                      }}
+                    >
+                      <i className="fas fa-tv"></i> Anime
+                    </button>
+
+                  </div>
+                </div>
+              </motion.div>
             </div>
           </div>
         </section>
 
         {/* WORKS SECTION */}
-        <section id="works" className="works-section reveal-section">
+        <section
+          id="works"
+          className="works-section reveal-section"
+          style={{
+            minWidth: "100vw",
+            height: "100vh",
+            overflowY: "auto",
+            scrollSnapAlign: "start",
+          }}
+        >
           <div className="container">
-            <p className="section-label">WEB PROJECTS</p>
-            <h2 className="section-title">
-              Fullstack <span>Development</span>
-            </h2>
-            <div className="works-grid">
-              {webProjects.map((proj, idx) => (
-                <a
-                  href={proj.link}
-                  key={idx}
-                  className="work-card"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <div className="work-image">
-                    <img src={proj.image} alt={proj.title} />
-                    <div className="work-tags">
-                      {proj.tags.map((tag) => (
-                        <span key={tag.name} title={tag.name}>
-                          <i className={tag.icon}></i>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="work-info">
-                    <h3>{proj.title}</h3>
-                    <p>{proj.desc}</p>
-                  </div>
-                </a>
-              ))}
+            <div className="win-window">
+              <div className="win-titlebar">
+                <div className="win-titlebar-title">
+                  <i className="fas fa-code"></i> Web Projects
+                </div>
+                <div className="win-titlebar-controls">
+                  <button className="win-btn">
+                    <i className="fas fa-minus"></i>
+                  </button>
+                  <button className="win-btn">
+                    <i className="fas fa-expand"></i>
+                  </button>
+                  <button className="win-btn close">
+                    <i className="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+              <div className="win-body">
+                <p className="section-label">FULLSTACK DEVELOPMENT</p>
+                <h2 className="section-title">
+                  My <span>Projects</span>
+                </h2>
+                <div className="works-grid">
+                  {webProjects.map((proj, idx) => (
+                    <a
+                      href={proj.link}
+                      key={idx}
+                      className="work-card"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <div className="work-image">
+                        <img src={proj.image} alt={proj.title} />
+                      </div>
+                      <div className="work-info">
+                        <h3>{proj.title}</h3>
+                        <p>{proj.desc}</p>
+                        <div
+                          style={{
+                            marginTop: "8px",
+                            display: "flex",
+                            gap: "6px",
+                          }}
+                        >
+                          {proj.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              style={{
+                                background: "#F0F0F0",
+                                padding: "4px 10px",
+                                fontSize: "0.75rem",
+                                color: "#0078D4",
+                                fontWeight: 600,
+                              }}
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
         {/* CREATIVE SECTION */}
-        <section id="creative" className="works-section reveal-section">
+        <section
+          id="creative"
+          className="works-section reveal-section"
+          style={{
+            minWidth: "100vw",
+            height: "100vh",
+            overflowY: "auto",
+            scrollSnapAlign: "start",
+          }}
+        >
           <div className="container">
-            <p className="section-label">CREATIVE DESIGN</p>
-            <h2 className="section-title">
-              Photoshop & <span>Layouts</span>
-            </h2>
-            <div className="works-grid">
-              {creativeWorks.map((work, idx) => (
-                <div
-                  key={idx}
-                  className="work-card"
-                  style={{ cursor: "pointer" }}
-                  onClick={() => setSelectedImage(work.image)}
-                >
-                  <div className="work-image">
-                    <img src={work.image} alt={work.title} />
-                    <div className="work-tags">
-                      {work.tags.map((tag) => (
-                        <span key={tag.name} title={tag.name}>
-                          <i className={tag.icon}></i>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="work-info">
-                    <h3>{work.title}</h3>
-                    <p>{work.desc}</p>
-                  </div>
+            <div className="win-window">
+              <div className="win-titlebar">
+                <div className="win-titlebar-title">
+                  <i className="fas fa-palette"></i> Creative Design
                 </div>
-              ))}
+                <div className="win-titlebar-controls">
+                  <button className="win-btn">
+                    <i className="fas fa-minus"></i>
+                  </button>
+                  <button className="win-btn">
+                    <i className="fas fa-expand"></i>
+                  </button>
+                  <button className="win-btn close">
+                    <i className="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+              <div className="win-body">
+                <p className="section-label">PHOTOSHOP & LAYOUTS</p>
+                <h2 className="section-title">
+                  Creative <span>Works</span>
+                </h2>
+                <div className="works-grid">
+                  {creativeWorks.map((work, idx) => (
+                    <div
+                      key={idx}
+                      className="work-card"
+                      onClick={() => setSelectedImage(work.image)}
+                    >
+                      <div className="work-image">
+                        <img src={work.image} alt={work.title} />
+                      </div>
+                      <div className="work-info">
+                        <h3>{work.title}</h3>
+                        <p>{work.desc}</p>
+                        <div
+                          style={{
+                            marginTop: "8px",
+                            display: "flex",
+                            gap: "6px",
+                          }}
+                        >
+                          {work.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              style={{
+                                background: "#F0F0F0",
+                                padding: "4px 10px",
+                                fontSize: "0.75rem",
+                                color: "#0078D4",
+                                fontWeight: 600,
+                              }}
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -464,68 +1941,571 @@ function App() {
         {/* CERTIFICATES SECTION */}
         <section
           id="certificates"
-          className="horizontal-scroll-container"
-          ref={scrollTriggerRef}
+          className="reveal-section"
+          style={{
+            padding: "60px 0",
+            background: "var(--win-bg)",
+            minWidth: "100vw",
+            height: "100vh",
+            overflowY: "auto",
+            scrollSnapAlign: "start",
+          }}
         >
-          <div className="sticky-wrapper">
-            <div className="container horizontal-header">
-              <p className="section-label">ACHIEVEMENTS</p>
-              <h2 className="section-title">
-                Certificates <span>Of Participation</span>
-              </h2>
-            </div>
+          <div className="container">
+            <div className="win-window">
+              <div className="win-titlebar">
+                <div className="win-titlebar-title">
+                  <i className="fas fa-award"></i> Certificates
+                </div>
+              </div>
+              <div className="win-body">
+                <p className="section-label">ACHIEVEMENTS</p>
+                <h2 className="section-title">
+                  Certificates <span>Of Participation</span>
+                </h2>
 
-            <div className="horizontal-track" ref={scrollSectionRef}>
-              {certificates.map((cert, idx) => (
                 <div
-                  key={idx}
-                  className="horizontal-item"
-                  onClick={() => setSelectedImage(cert.image)}
+                  style={{
+                    position: "relative",
+                    maxWidth: "600px",
+                    margin: "0 auto",
+                  }}
                 >
-                  <div className="cert-card">
-                    <img src={cert.image} alt={cert.title} />
+                  <div
+                    className="cert-card"
+                    style={{ cursor: "pointer" }}
+                    onClick={() =>
+                      setSelectedImage(certificates[currentSlide].image)
+                    }
+                  >
+                    <img
+                      src={certificates[currentSlide].image}
+                      alt={certificates[currentSlide].title}
+                    />
                     <div className="cert-info-overlay">
-                      <h3>{cert.title}</h3>
+                      <h3>{certificates[currentSlide].title}</h3>
                       <span>Click to enlarge</span>
                     </div>
                   </div>
+
+                  <button
+                    onClick={() =>
+                      setCurrentSlide(
+                        (prev) =>
+                          (prev - 1 + certificates.length) %
+                          certificates.length,
+                      )
+                    }
+                    style={{
+                      position: "absolute",
+                      left: "-40px",
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      background: "var(--win-surface)",
+                      border: "1px solid var(--win-border)",
+                      borderRadius: "2px",
+                      width: "32px",
+                      height: "32px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "var(--win-text)",
+                      fontSize: "0.8rem",
+                    }}
+                  >
+                    <i className="fas fa-chevron-left"></i>
+                  </button>
+                  <button
+                    onClick={() =>
+                      setCurrentSlide(
+                        (prev) => (prev + 1) % certificates.length,
+                      )
+                    }
+                    style={{
+                      position: "absolute",
+                      right: "-40px",
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      background: "var(--win-surface)",
+                      border: "1px solid var(--win-border)",
+                      borderRadius: "2px",
+                      width: "32px",
+                      height: "32px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "var(--win-text)",
+                      fontSize: "0.8rem",
+                    }}
+                  >
+                    <i className="fas fa-chevron-right"></i>
+                  </button>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      gap: "8px",
+                      marginTop: "16px",
+                    }}
+                  >
+                    {certificates.map((_, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setCurrentSlide(idx)}
+                        style={{
+                          width: "10px",
+                          height: "10px",
+                          borderRadius: "50%",
+                          border: "none",
+                          background:
+                            idx === currentSlide
+                              ? "var(--win-blue)"
+                              : "var(--win-gray-300)",
+                          cursor: "pointer",
+                          transition: "background 0.2s",
+                        }}
+                      />
+                    ))}
+                  </div>
                 </div>
-              ))}
+              </div>
             </div>
           </div>
         </section>
 
         {/* CONTACT SECTION */}
-        <section id="contact" className="footer-section reveal-section">
-          <div className="container footer-grid">
-            <div className="footer-intro">
-              <h2 className="footer-title">
-                Let's <span>Connect</span>
-              </h2>
-              <p>Looking for a dedicated Intern or Developer?</p>
-            </div>
-            <div className="contact-links">
-              <a href="mailto:olbidojunex@gmail.com" className="contact-item">
-                <i className="fas fa-envelope"></i>
-                <div>
-                  <span>Email Me</span>
-                  <p>olbidojunex@gmail.com</p>
+        <section
+          id="contact"
+          className="footer-section reveal-section"
+          style={{
+            minWidth: "100vw",
+            height: "100vh",
+            overflowY: "auto",
+            scrollSnapAlign: "start",
+          }}
+        >
+          <div className="container">
+            <div className="win-window">
+              <div className="win-titlebar">
+                <div className="win-titlebar-title">
+                  <i className="fas fa-envelope"></i> Contact
                 </div>
-              </a>
-              <a href="tel:+639947587140" className="contact-item">
-                <i className="fas fa-phone"></i>
-                <div>
-                  <span>Call Me</span>
-                  <p>+63 994 758 7140</p>
+                <div className="win-titlebar-controls">
+                  <button className="win-btn">
+                    <i className="fas fa-minus"></i>
+                  </button>
+                  <button className="win-btn">
+                    <i className="fas fa-expand"></i>
+                  </button>
+                  <button className="win-btn close">
+                    <i className="fas fa-times"></i>
+                  </button>
                 </div>
-              </a>
+              </div>
+              <div className="win-body">
+                <h2 className="footer-title">
+                  Let's <span>Connect</span>
+                </h2>
+                <p
+                  style={{
+                    color: "var(--win-text-secondary)",
+                    marginBottom: "24px",
+                  }}
+                >
+                  Looking for a dedicated Intern or Developer?
+                </p>
+                <div className="contact-links" style={{ marginBottom: "32px" }}>
+                  <a
+                    href="mailto:olbidojunex@gmail.com"
+                    className="contact-item"
+                  >
+                    <i className="fas fa-envelope"></i>
+                    <div>
+                      <span>Email Me</span>
+                      <p>olbidojunex@gmail.com</p>
+                    </div>
+                  </a>
+                  <a href="tel:+639947587140" className="contact-item">
+                    <i className="fas fa-phone"></i>
+                    <div>
+                      <span>Call Me</span>
+                      <p>+63 994 758 7140</p>
+                    </div>
+                  </a>
+                </div>
+
+                {/* VISITOR MESSAGE FORM */}
+                <div
+                  style={{
+                    borderTop: "1px solid var(--win-border)",
+                    paddingTop: "24px",
+                  }}
+                >
+                  <h3
+                    style={{
+                      fontSize: "1rem",
+                      fontWeight: 600,
+                      marginBottom: "16px",
+                    }}
+                  >
+                    <i
+                      className="fas fa-paper-plane"
+                      style={{ marginRight: "8px", color: "var(--win-blue)" }}
+                    ></i>
+                    Send me a Message
+                  </h3>
+                  {formSubmitted ? (
+                    <div
+                      style={{
+                        background: "#E8F5E9",
+                        border: "1px solid #C8E6C9",
+                        padding: "12px 16px",
+                        borderRadius: "2px",
+                        color: "#2E7D32",
+                        fontSize: "0.9rem",
+                      }}
+                    >
+                      <i className="fas fa-check-circle"></i> Message sent
+                      successfully!
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (
+                          !formData.name ||
+                          !formData.email ||
+                          !formData.message
+                        )
+                          return;
+
+                        emailjs
+                          .send(
+                            EMAILJS_SERVICE_ID,
+                            EMAILJS_TEMPLATE_ID,
+                            {
+                              from_name: formData.name,
+                              from_email: formData.email,
+                              message: formData.message,
+                              to_email: "olbidojunex@gmail.com",
+                            },
+                            EMAILJS_PUBLIC_KEY,
+                          )
+                          .then(() => {
+                            setFormData({ name: "", email: "", message: "" });
+                            setFormSubmitted(true);
+                            setTimeout(() => setFormSubmitted(false), 3000);
+                          })
+                          .catch((err) => console.log("EmailJS error:", err));
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: "12px",
+                          marginBottom: "12px",
+                        }}
+                      >
+                        <input
+                          type="text"
+                          placeholder="Your Name"
+                          value={formData.name}
+                          onChange={(e) =>
+                            setFormData({ ...formData, name: e.target.value })
+                          }
+                          required
+                          style={{
+                            padding: "10px 12px",
+                            border: "1px solid var(--win-border)",
+                            borderRadius: "2px",
+                            fontSize: "0.85rem",
+                            fontFamily: "Segoe UI, sans-serif",
+                          }}
+                        />
+                        <input
+                          type="email"
+                          placeholder="Your Email"
+                          value={formData.email}
+                          onChange={(e) =>
+                            setFormData({ ...formData, email: e.target.value })
+                          }
+                          required
+                          style={{
+                            padding: "10px 12px",
+                            border: "1px solid var(--win-border)",
+                            borderRadius: "2px",
+                            fontSize: "0.85rem",
+                            fontFamily: "Segoe UI, sans-serif",
+                          }}
+                        />
+                      </div>
+                      <textarea
+                        placeholder="Your Message"
+                        value={formData.message}
+                        onChange={(e) =>
+                          setFormData({ ...formData, message: e.target.value })
+                        }
+                        required
+                        rows="3"
+                        style={{
+                          width: "100%",
+                          padding: "10px 12px",
+                          border: "1px solid var(--win-border)",
+                          borderRadius: "2px",
+                          fontSize: "0.85rem",
+                          fontFamily: "Segoe UI, sans-serif",
+                          marginBottom: "12px",
+                          resize: "vertical",
+                        }}
+                      />
+                      <button type="submit" className="btn-win btn-primary">
+                        <i className="fas fa-paper-plane"></i> Send Message
+                      </button>
+                    </form>
+                  )}
+                </div>
+
+                {/* ADMIN MESSAGE VIEWER */}
+                <div
+                  style={{
+                    borderTop: "1px solid var(--win-border)",
+                    paddingTop: "16px",
+                    marginTop: "24px",
+                  }}
+                >
+                  {!isAdmin ? (
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "8px",
+                        alignItems: "center",
+                      }}
+                    >
+                     
+                    </div>
+                  ) : (
+                    <>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: "12px",
+                        }}
+                      >
+                        <h3 style={{ fontSize: "0.9rem", fontWeight: 600 }}>
+                          <i
+                            className="fas fa-inbox"
+                            style={{
+                              marginRight: "8px",
+                              color: "var(--win-blue)",
+                            }}
+                          ></i>
+                          Messages ({messages.length})
+                        </h3>
+                        <button
+                          onClick={() => {
+                            setIsAdmin(false);
+                            setShowMessages(false);
+                          }}
+                          className="btn-win btn-secondary"
+                          style={{ padding: "6px 12px", fontSize: "0.75rem" }}
+                        >
+                          <i className="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                      </div>
+                      <div style={{ maxHeight: "300px", overflowY: "auto" }}>
+                        {messages.length === 0 ? (
+                          <p
+                            style={{
+                              color: "var(--win-text-secondary)",
+                              fontSize: "0.85rem",
+                              textAlign: "center",
+                            }}
+                          >
+                            No messages yet.
+                          </p>
+                        ) : (
+                          messages
+                            .slice()
+                            .reverse()
+                            .map((msg) => (
+                              <div
+                                key={msg.id}
+                                style={{
+                                  background: "var(--win-gray-100)",
+                                  border: "1px solid var(--win-border)",
+                                  borderRadius: "2px",
+                                  padding: "12px",
+                                  marginBottom: "8px",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    marginBottom: "4px",
+                                  }}
+                                >
+                                  <strong style={{ fontSize: "0.85rem" }}>
+                                    {msg.name}
+                                  </strong>
+                                  <span
+                                    style={{
+                                      fontSize: "0.7rem",
+                                      color: "var(--win-text-secondary)",
+                                    }}
+                                  >
+                                    {msg.date}
+                                  </span>
+                                </div>
+                                <p
+                                  style={{
+                                    fontSize: "0.8rem",
+                                    color: "var(--win-text-secondary)",
+                                    marginBottom: "4px",
+                                  }}
+                                >
+                                  {msg.email}
+                                </p>
+                                <p style={{ fontSize: "0.85rem" }}>
+                                  {msg.message}
+                                </p>
+                              </div>
+                            ))
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
             <div className="footer-bottom">
-              <p>&copy; 2026 • olbido . All Rights Reserved.</p>
+              <p>&copy; 2026 Olbido. All Rights Reserved.</p>
             </div>
           </div>
         </section>
       </main>
+
+      {/* --- WINDOWS 10 TASKBAR (TOP) --- */}
+      {/* --- WINDOWS 11 TASKBAR (TOP) --- */}
+      <div className="taskbar" style={{ display: "flex", alignItems: "center", width: "100%", padding: "0 10px" }}>
+        
+        {/* START BUTTON (LEFT) */}
+        <button className="start-button" title="Start">
+          <i className="fab fa-microsoft" style={{ color: "#0078D4", fontSize: "2.7rem" }}></i>
+        </button>
+
+        {/* NAVIGATION (CENTER) */}
+        <div className="taskbar-center" style={{ display: "flex", gap: "4px" }}>
+          <button
+            className={`taskbar-item ${activeSection === "home" ? "active" : ""}`}
+            onClick={() => scrollToSection("home")}
+          >
+            <i className="fas fa-house"></i>
+            <span>Home</span>
+          </button>
+          <button
+            className={`taskbar-item ${activeSection === "about" ? "active" : ""}`}
+            onClick={() => scrollToSection("about")}
+          >
+            <i className="fas fa-user-circle"></i>
+            <span>About Me</span>
+          </button>
+          <button
+            className={`taskbar-item ${activeSection === "works" ? "active" : ""}`}
+            onClick={() => scrollToSection("works")}
+          >
+            <i className="fas fa-code"></i>
+            <span>Projects</span>
+          </button>
+          <button
+            className={`taskbar-item ${activeSection === "creative" ? "active" : ""}`}
+            onClick={() => scrollToSection("creative")}
+          >
+            <i className="fas fa-palette"></i>
+            <span>Creative</span>
+          </button>
+          <button
+            className={`taskbar-item ${activeSection === "certificates" ? "active" : ""}`}
+            onClick={() => scrollToSection("certificates")}
+          >
+            <i className="fas fa-award"></i>
+            <span>Certs</span>
+          </button>
+          <button
+            className={`taskbar-item ${activeSection === "contact" ? "active" : ""}`}
+            onClick={() => scrollToSection("contact")}
+          >
+            <i className="fas fa-envelope"></i>
+            <span>Contact</span>
+          </button>
+        </div>
+
+        {/* SYSTEM TRAY (RIGHT) */}
+        <div 
+          className="taskbar-right" 
+          style={{ 
+            marginLeft: "auto", 
+            display: "flex", 
+            alignItems: "center", 
+            gap: "16px",
+            color: "#ffffffd1", /* Hardcoded to pure white */
+            paddingRight: "8px"
+          }}
+        >
+          {/* Quick Settings Icons */}
+          <div 
+            className="system-tray-icons" 
+            style={{ 
+              display: "flex", 
+              alignItems: "center", 
+              gap: "12px", 
+              fontSize: "1rem", 
+              cursor: "pointer",
+              padding: "6px 8px",
+              borderRadius: "4px",
+              transition: "background 0.2s"
+            }}
+            /* Changed hover to translucent white for dark backgrounds */
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.1)"}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+          >
+            <i className="fas fa-chevron-up" style={{ fontSize: "0.7rem", marginRight: "4px" }}></i>
+            <i className="fas fa-wifi" title="Network"></i>
+            <i className="fas fa-volume-up" title="Volume"></i>
+            <i className="fas fa-battery-full" title="Battery"></i>
+          </div>
+
+          {/* Time & Date */}
+          <div 
+            className="system-tray-time" 
+            style={{ 
+              display: "flex", 
+              flexDirection: "column", 
+              alignItems: "flex-end", 
+              fontSize: "0.75rem", 
+              cursor: "pointer",
+              lineHeight: "1.3",
+              padding: "4px 8px",
+              borderRadius: "4px",
+              transition: "background 0.2s"
+            }}
+            /* Changed hover to translucent white */
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.1)"}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+            title={dateString}
+          >
+            <span>{timeString}</span>
+            <span>{dateString}</span>
+          </div>
+        </div>
+
+      </div>
     </div>
   );
 }
