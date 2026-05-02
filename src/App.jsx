@@ -45,6 +45,13 @@ function App() {
   const [activeSection, setActiveSection] = useState("home");
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth <= 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // NEW: State for the dynamic stats card
   const [activeStatsView, setActiveStatsView] = useState("stats");
@@ -172,35 +179,44 @@ function App() {
     }
   }, []);
 
-  // Handle Horizontal Scroll Events
+  // Handle Scroll Events (Horizontal on desktop, Vertical on mobile)
   const handleScroll = (e) => {
     const container = e.target;
-    const scrollLeft = container.scrollLeft;
-    const totalWidth = container.scrollWidth - container.clientWidth;
+    const isVert = isMobile;
 
-    const progress = (scrollLeft / totalWidth) * 100;
+    const scrollPos = isVert ? container.scrollTop : container.scrollLeft;
+    const totalSize = isVert
+      ? container.scrollHeight - container.clientHeight
+      : container.scrollWidth - container.clientWidth;
+
+    const progress = totalSize > 0 ? (scrollPos / totalSize) * 100 : 0;
     setScrollWidth(progress);
-    setShowScrollTop(scrollLeft > 500);
+    setShowScrollTop(scrollPos > 500);
 
     const sections = ["home", "about", "works", "creative", "certificates", "contact"];
     for (const section of sections) {
       const el = document.getElementById(section);
       if (el) {
         const rect = el.getBoundingClientRect();
-        if (
-          rect.left >= -window.innerWidth / 2 &&
-          rect.left < window.innerWidth / 2
-        ) {
-          setActiveSection(section);
-          break;
+        if (isVert) {
+          if (rect.top >= -window.innerHeight / 2 && rect.top < window.innerHeight / 2) {
+            setActiveSection(section);
+            break;
+          }
+        } else {
+          if (rect.left >= -window.innerWidth / 2 && rect.left < window.innerWidth / 2) {
+            setActiveSection(section);
+            break;
+          }
         }
       }
     }
 
     const reveals = document.querySelectorAll(".reveal-section");
     reveals.forEach((el) => {
-      const elementLeft = el.getBoundingClientRect().left;
-      if (elementLeft < window.innerWidth - 150) el.classList.add("active");
+      const rect = el.getBoundingClientRect();
+      const check = isVert ? rect.top < window.innerHeight - 150 : rect.left < window.innerWidth - 150;
+      if (check) el.classList.add("active");
     });
   };
 
@@ -240,10 +256,17 @@ function App() {
   const scrollToSection = (sectionId) => {
     const el = document.getElementById(sectionId);
     if (el && mainContainerRef.current) {
-      mainContainerRef.current.scrollTo({
-        left: el.offsetLeft,
-        behavior: "smooth",
-      });
+      if (isMobile) {
+        mainContainerRef.current.scrollTo({
+          top: el.offsetTop,
+          behavior: "smooth",
+        });
+      } else {
+        mainContainerRef.current.scrollTo({
+          left: el.offsetLeft,
+          behavior: "smooth",
+        });
+      }
     }
     setActiveSection(sectionId);
   };
@@ -391,26 +414,30 @@ function App() {
         className={`scroll-up-btn ${showScrollTop ? "pop" : ""}`}
         onClick={() => {
           if (mainContainerRef.current) {
-            mainContainerRef.current.scrollTo({ left: 0, behavior: "smooth" });
+            if (isMobile) {
+              mainContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
+            } else {
+              mainContainerRef.current.scrollTo({ left: 0, behavior: "smooth" });
+            }
           }
         }}
         title="Go to Start"
       >
-        <i className="fas fa-arrow-left"></i>
+        <i className={`fas ${isMobile ? "fa-arrow-up" : "fa-arrow-left"}`}></i>
       </button>
 
-      {/* HORIZONTAL MAIN CONTAINER */}
+      {/* MAIN CONTAINER - Horizontal on desktop, Vertical on mobile */}
       <main
         ref={mainContainerRef}
         onScroll={handleScroll}
         style={{
           display: "flex",
-          flexDirection: "row",
-          overflowX: "auto",
-          overflowY: "hidden",
+          flexDirection: isMobile ? "column" : "row",
+          overflowX: isMobile ? "hidden" : "auto",
+          overflowY: isMobile ? "auto" : "hidden",
           width: "100vw",
           height: "100vh",
-          scrollSnapType: "x mandatory",
+          scrollSnapType: isMobile ? "y mandatory" : "x mandatory",
           scrollBehavior: "smooth",
         }}
       >

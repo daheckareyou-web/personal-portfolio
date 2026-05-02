@@ -1089,3 +1089,130 @@ body {
 .music-card:hover .progress-fill {
   background: #ffffff !important;
 }
+
+/* --- MOBILE RESPONSIVE (max-width: 768px) --- */
+@media (max-width: 768px) {
+  /* Home Section: Stack columns vertically */
+  .hero-grid,
+  section[id="about"] > div {
+    grid-template-columns: 1fr !important;
+    height: auto !important;
+    gap: 16px !important;
+  }
+
+  /* About Me: Stack text and cards vertically */
+  section[id="about"] > div {
+    height: auto !important;
+    padding: 20px 0 !important;
+  }
+
+  section[id="about"] > div > div:first-child {
+    padding: 20px !important;
+  }
+
+  section[id="about"] > div > div:last-child {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto !important;
+    gap: 16px !important;
+  }
+
+  /* Text size adjustments */
+  .section-title {
+    font-size: 2rem !important;
+  }
+
+  section[id="about"] h2.section-title {
+    font-size: 2.5rem !important;
+  }
+
+  /* Carousel bottom card */
+  section[id="about"] .bento-card[style*="gridColumn"] {
+    grid-column: 1 / -1;
+  }
+
+  /* Taskbar adjustments */
+  .taskbar-center {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .taskbar-center::-webkit-scrollbar {
+    display: none;
+  }
+
+  .taskbar-item span {
+    font-size: 0.7rem !important;
+  }
+
+  /* Works/Creative grid */
+  .works-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Contact form */
+  .contact-links {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Certificate cards */
+  .cert-card {
+    height: 250px !important;
+  }
+
+  /* Bento cards padding */
+  .bento-card {
+    padding: 16px !important;
+  }
+
+  /* Player controls padding */
+  .player-controls {
+    padding: 8px 12px !important;
+  }
+
+  /* Modal image */
+  .modal-content img {
+    max-width: 95vw !important;
+    max-height: 80vh !important;
+  }
+}
+
+@media (max-width: 480px) {
+  section[id="about"] h2.section-title {
+    font-size: 2rem !important;
+  }
+
+  .taskbar-item {
+    padding: 8px 10px !important;
+  }
+
+  .taskbar-item i {
+    font-size: 14px !important;
+  }
+
+  .win-body {
+    padding: 16px !important;
+  }
+
+  .section-label {
+    font-size: 0.7rem !important;
+  }
+}
+
+/* --- MOBILE: Change horizontal scroll to vertical --- */
+@media (max-width: 768px) {
+  div[style*="scrollSnapType: x mandatory"],
+  div[style*="overflowX: auto"] {
+    flex-direction: column !important;
+    scroll-snap-type: y mandatory !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    height: 100vh !important;
+  }
+
+  section[id],
+  section[class*="section"] {
+    min-width: 100vw !important;
+    height: 100vh !important;
+    scroll-snap-align: start !important;
+  }
+}
