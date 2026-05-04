@@ -1,6 +1,23 @@
 :root {
   --win-blue: #0078d4;
   --win-blue-dark: #005a9e;
+  --win-bg: #1a1a1a;
+  --win-surface: #2d2d2d;
+  --win-surface-hover: #3d3d3d;
+  --win-text: #e0e0e0;
+  --win-text-secondary: #a0a0a0;
+  --win-border: #404040;
+  --win-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --win-shadow-deep: 0 8px 32px rgba(0, 0, 0, 0.6);
+  --win-success: #107c10;
+  --win-accent-orange: #d13438;
+  --win-gray-100: #3d3d3d;
+  --win-gray-200: #333333;
+  --win-gray-300: #404040;
+  --win-gray-400: #555555;
+}
+
+body.light-mode {
   --win-bg: #f2f2f2;
   --win-surface: #ffffff;
   --win-surface-hover: #f8f8f8;
@@ -9,8 +26,6 @@
   --win-border: #e0e0e0;
   --win-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
   --win-shadow-deep: 0 8px 32px rgba(0, 0, 0, 0.2);
-  --win-success: #107c10;
-  --win-accent-orange: #d13438;
   --win-gray-100: #f8f8f8;
   --win-gray-200: #f0f0f0;
   --win-gray-300: #e0e0e0;
@@ -23,6 +38,10 @@
   box-sizing: border-box;
 }
 
+*:not(.taskbar-item):not(.btn-win):not(.contact-item):not(.win-btn):hover {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
 body {
   background-color: var(--win-bg);
   color: var(--win-text);
@@ -33,7 +52,26 @@ body {
     sans-serif;
   overflow-x: hidden;
   line-height: 1.5;
-  padding-top: 52px; /* Space for top taskbar */
+  padding-top: 72px;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Smooth transitions for dark mode */
+body *,
+body *::before,
+body *::after {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Exclude elements with specific animations */
+.win-window,
+.contact-item,
+.taskbar-item,
+.btn-win,
+.cert-card,
+.stats-card,
+.music-card {
+  transition: all 0.2s ease;
 }
 
 .container {
@@ -42,105 +80,66 @@ body {
   padding: 0 2rem;
 }
 
-/* --- LOADING SCREEN (Windows Boot Style) --- */
-.loader-wrapper {
-  position: fixed;
-  inset: 0;
-  background: linear-gradient(135deg, #0078d4 0%, #005a9e 100%);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-}
-
-.loader-content {
-  text-align: center;
-}
-
-.loading-gif {
-  width: 120px;
-  height: 120px;
-  margin-bottom: 30px;
-  border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  padding: 3px;
-}
-
-.loader-bar {
-  width: 200px;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 2px;
-  overflow: hidden;
-  margin: 0 auto 15px;
-}
-
-.loader-progress {
-  width: 0%;
-  height: 100%;
-  background: #ffffff;
-  animation: loadProgress 3s forwards cubic-bezier(0.1, 0, 0.4, 1);
-}
-
-.loading-text {
-  font-weight: 600;
-  color: #ffffff;
-  letter-spacing: 1px;
-  font-size: 0.85rem;
-}
-
-@keyframes loadProgress {
-  0% {
-    width: 0%;
-  }
-  100% {
-    width: 100%;
-  }
-}
-
-/* --- TASKBAR (Windows 10 Style Top Nav) --- */
+/* --- macOS STYLE HEADER (Centered Top) --- */
 .taskbar {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
   height: 52px;
-  background: rgba(30, 30, 30, 0.73);
+  background: rgba(40, 40, 40, 0.85);
   backdrop-filter: blur(20px);
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 32px;
   z-index: 1000;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  gap: 6px;
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+body.light-mode .taskbar {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: #ffd60a;
+  transition: all 0.2s ease;
+  margin-left: auto;
+}
+
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.05);
+}
+
+body.light-mode .theme-toggle {
+  background: rgba(0, 0, 0, 0.05);
+  color: #333;
+}
+
+body.light-mode .theme-toggle:hover {
+  background: rgba(0, 0, 0, 0.1);
 }
 
 .taskbar-center {
   display: flex;
   align-items: center;
-  gap: 4px;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.start-button {
-  width: 52px;
-  height: 52px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 2.2rem;
-  transition: background 0.15s;
-  margin-right: 8px;
-  border-radius: 4px;
-}
-
-.start-button:hover {
-  background: rgba(255, 255, 255, 0.1);
+  gap: 6px;
 }
 
 .taskbar-item {
@@ -148,33 +147,54 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 6px 14px;
-  color: rgba(255, 255, 255, 0.832);
+  padding: 6px 10px;
+  color: #e0e0e0;
   text-decoration: none;
   font-size: 0.6rem;
-  font-weight: 500;
-  border-radius: 4px;
-  transition: all 0.15s ease;
-  min-width: 44px;
+  font-weight: 600;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+  min-width: 52px;
   cursor: pointer;
   border: none;
   background: none;
   font-family: "Segoe UI", sans-serif;
 }
 
+body.light-mode .taskbar-item {
+  color: #333;
+}
+
+.taskbar-item span {
+  font-size: 0.6rem;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
 .taskbar-item i {
-  font-size: 1.1rem;
+  font-size: 1.3rem;
   margin-bottom: 2px;
+  transition: transform 0.2s ease;
 }
 
 .taskbar-item:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  color: #fff;
+}
+
+body.light-mode .taskbar-item:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #111;
 }
 
 .taskbar-item.active {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.15);
+  color: #0a84ff;
+  background: rgba(10, 132, 255, 0.15);
+}
+
+body.light-mode .taskbar-item.active {
+  color: #007aff;
+  background: rgba(0, 122, 255, 0.1);
 }
 
 /* --- WINDOW FRAME (Windows 10 Style) --- */
@@ -237,6 +257,58 @@ body {
 .win-btn.close:hover {
   background: var(--win-accent-orange);
   color: white;
+}
+
+.win-titlebar {
+  background: var(--macos-titlebar-bg);
+  backdrop-filter: blur(20px);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--macos-border);
+  user-select: none;
+  position: relative;
+}
+
+.win-titlebar-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--win-text);
+  text-align: center;
+}
+
+.win-titlebar-controls {
+  position: absolute;
+  left: 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.macos-btn {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: filter 0.15s;
+}
+
+.macos-btn:hover {
+  filter: brightness(0.85);
+}
+
+.macos-btn.close {
+  background: var(--macos-red);
+}
+
+.macos-btn.minimize {
+  background: var(--macos-yellow);
+}
+
+.macos-btn.maximize {
+  background: var(--macos-green);
 }
 
 .win-body {
@@ -662,7 +734,7 @@ body {
 
 /* --- CONTACT / FOOTER (Windows 10 Settings Style) --- */
 .footer-section {
-  background: var(--win-gray-100);
+  background: var(--win-bg);
   color: var(--win-text);
   padding: 60px 0 80px;
   border-top: 1px solid var(--win-border);
@@ -865,7 +937,7 @@ body {
   transition:
     transform 0.4s ease,
     box-shadow 0.4s ease !important;
-  background-color: #fff; /* Ensure there is a base background color */
+  background-color: var(--win-surface); /* Ensure there is a base background color */
 }
 
 /* 2. Ensure all content stays above the expanding background */
@@ -932,60 +1004,11 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.5) !important;
 }
 
-/* --- Stats Card Hover Effects (Expanding Purple Ripple) --- */
-.stats-card {
-  position: relative;
-  overflow: hidden;
-  background-color: #fff;
-}
-.stats-card > * {
-  position: relative;
-  z-index: 1;
-}
-.stats-card::before {
-  content: "";
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  width: 40px;
-  height: 40px;
-  background-color: #8a2be2; /* The purple color */
-  border-radius: 50%;
-  transform: scale(0);
-  transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
-  z-index: 0;
-}
-.stats-card:hover::before {
-  transform: scale(35);
-}
-.stats-card h3,
-.stats-card p,
-.stats-card .stats-icon-bg,
-.stats-card .player-controls,
-.stats-card .player-controls i {
-  transition: all 0.4s ease !important;
-}
-.stats-card:hover h3,
-.stats-card:hover p {
-  color: #ffffff !important;
-}
-.stats-card:hover .stats-icon-bg {
-  background-color: transparent !important;
-  font-size: 1.6rem !important;
-}
-/* Makes the bottom control bar slightly transparent white on hover */
-.stats-card:hover .player-controls {
-  background: rgba(255, 255, 255, 0.2) !important;
-}
-.stats-card:hover .player-controls i {
-  color: #ffffff !important;
-}
-
 /* --- Stats Card Hover Effects (Expanding Gray Ripple) --- */
 .stats-card {
   position: relative;
   overflow: hidden;
-  background-color: #fff;
+  background-color: var(--win-surface);
 }
 .stats-card > * {
   position: relative;
@@ -998,7 +1021,7 @@ body {
   right: 24px;
   width: 40px;
   height: 40px;
-  background-color: #555555; /* Changed to Gray */
+  background-color: var(--win-gray-400);
   border-radius: 50%;
   transform: scale(0);
   transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
@@ -1033,7 +1056,7 @@ body {
 .music-card {
   position: relative;
   overflow: hidden;
-  background-color: #fff;
+  background-color: var(--win-surface);
 }
 .music-card > * {
   position: relative;

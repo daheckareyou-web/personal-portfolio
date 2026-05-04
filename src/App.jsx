@@ -8,25 +8,6 @@ const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID";
 const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";
 const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY";
 
-// --- LOADING SCREEN COMPONENT ---
-const LoadingScreen = () => {
-  return (
-    <div className="loader-wrapper">
-      <div className="loader-content">
-        <img
-          src="https://media2.giphy.com/media/2IudUHdI075HL02Pkk/giphy.gif"
-          alt="Loading..."
-          className="loading-gif"
-        />
-        <div className="loader-bar">
-          <div className="loader-progress"></div>
-        </div>
-        <p className="loading-text">Preparing Portfolio...</p>
-      </div>
-    </div>
-  );
-};
-
 function App() {
   // --- SYSTEM TRAY TIME STATE (Moved inside the App component) ---
   const [sysTime, setSysTime] = useState(new Date());
@@ -37,10 +18,12 @@ function App() {
   }, []);
 
   // Format time and date for Windows 11 style
-  const timeString = sysTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const timeString = sysTime.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   const dateString = sysTime.toLocaleDateString();
 
-  const [loading, setLoading] = useState(true);
   const [scrollWidth, setScrollWidth] = useState(0);
   const [activeSection, setActiveSection] = useState("home");
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -57,9 +40,19 @@ function App() {
   const [activeStatsView, setActiveStatsView] = useState("stats");
   const [carouselIdx, setCarouselIdx] = useState(0);
   const [activeCarouselView, setActiveCarouselView] = useState("sunsets");
-  const sunsetImages = ["/sunset.png", "/banner.png", "/profile.png", "/profile1.png"];
+  const sunsetImages = [
+    "/sunset.png",
+    "/banner.png",
+    "/profile.png",
+    "/profile1.png",
+  ];
   const foodImages = ["/food2.png", "/pos.png", "/sonata.png", "/akatsuki.png"];
-  const catImages = ["/pet.png", "/profile1.png", "/akatsuki.png", "/banner.png"];
+  const catImages = [
+    "/pet.png",
+    "/profile1.png",
+    "/akatsuki.png",
+    "/banner.png",
+  ];
   const animeImages = ["/anime.png", "/banner.png", "/bns.png", "/pos.png"];
 
   const scrollSectionRef = useRef(null);
@@ -74,6 +67,10 @@ function App() {
     message: "",
   });
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+  useEffect(() => {
+    document.body.classList.toggle("light-mode", !darkMode);
+  }, [darkMode]);
 
   // Admin Messages
   const [messages, setMessages] = useState(() => {
@@ -99,14 +96,28 @@ function App() {
       desc: "Specialized POS for Car Accessories management.",
       image: "/pos.png",
       link: "https://pos.bns-santacruz.com",
-      tags: ["Laravel", "PHP", "MySQL"],
+      tags: ["Laravel", "PHP", "HTML", "CSS", "JavaScript", "SQL"],
     },
     {
       title: "Malnutrition Profiling and Monitoring System",
       desc: "A web and mobile platform for Barangay Nutrition Scholars of Sta. Cruz.",
       image: "/bns.png",
       link: "https://bns-santacruz.com",
-      tags: ["PHP", "JS", "HTML"],
+      tags: ["Laravel", "Flutter", "Dart", "SQLite", "SQL"],
+    },
+    {
+      title: "Inventory Management System",
+      desc: "Real-time inventory tracking and management for Goldtown.",
+      image: "/inventory.png",
+      link: "https://inventory-goldtown.onrender.com",
+      tags: ["Laravel", "PHP", "HTML", "CSS", "SQL", "Supabase", "Render"],
+    },
+    {
+      title: "Manga Reader Platform",
+      desc: "Online manga reading platform with modern UI.",
+      image: "/manga.png",
+      link: "https://manga.bns-santacruz.com",
+      tags: ["Laravel", "PHP", "HTML", "CSS", "JavaScript", "SQL"],
     },
   ];
 
@@ -193,18 +204,31 @@ function App() {
     setScrollWidth(progress);
     setShowScrollTop(scrollPos > 500);
 
-    const sections = ["home", "about", "works", "creative", "certificates", "contact"];
+    const sections = [
+      "home",
+      "about",
+      "works",
+      "creative",
+      "certificates",
+      "contact",
+    ];
     for (const section of sections) {
       const el = document.getElementById(section);
       if (el) {
         const rect = el.getBoundingClientRect();
         if (isVert) {
-          if (rect.top >= -window.innerHeight / 2 && rect.top < window.innerHeight / 2) {
+          if (
+            rect.top >= -window.innerHeight / 2 &&
+            rect.top < window.innerHeight / 2
+          ) {
             setActiveSection(section);
             break;
           }
         } else {
-          if (rect.left >= -window.innerWidth / 2 && rect.left < window.innerWidth / 2) {
+          if (
+            rect.left >= -window.innerWidth / 2 &&
+            rect.left < window.innerWidth / 2
+          ) {
             setActiveSection(section);
             break;
           }
@@ -215,14 +239,14 @@ function App() {
     const reveals = document.querySelectorAll(".reveal-section");
     reveals.forEach((el) => {
       const rect = el.getBoundingClientRect();
-      const check = isVert ? rect.top < window.innerHeight - 150 : rect.left < window.innerWidth - 150;
+      const check = isVert
+        ? rect.top < window.innerHeight - 150
+        : rect.left < window.innerWidth - 150;
       if (check) el.classList.add("active");
     });
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 3000);
-
     const slideInterval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % certificates.length);
     }, 3000);
@@ -239,7 +263,6 @@ function App() {
       audio.addEventListener("ended", handleEnded);
 
       return () => {
-        clearTimeout(timer);
         clearInterval(slideInterval);
         audio.removeEventListener("timeupdate", updateTime);
         audio.removeEventListener("loadedmetadata", updateDuration);
@@ -248,10 +271,9 @@ function App() {
     }
 
     return () => {
-      clearTimeout(timer);
       clearInterval(slideInterval);
     };
-  }, [loading]);
+  }, []);
 
   const scrollToSection = (sectionId) => {
     const el = document.getElementById(sectionId);
@@ -271,8 +293,6 @@ function App() {
     setActiveSection(sectionId);
   };
 
-  if (loading) return <LoadingScreen />;
-
   return (
     <div
       className="portfolio-wrapper"
@@ -280,68 +300,68 @@ function App() {
         overflow: "hidden",
         height: "100vh",
         width: "100vw",
-        background: "#eaeaea",
+        background: "var(--win-bg)",
       }}
     >
       {/* CSS For Bento Cards Hover Effects & Insta Card Animation */}
       <style>{`
-        .bento-card {
-          background: #ffffff;
-          border-radius: 24px;
-          box-shadow: 0 4px 15px rgba(0,0,0,0.04);
-          transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
-          position: relative;
-          overflow: hidden;
-        }
-        .hover-animate:hover {
-          transform: translateY(-8px);
-          box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-        }
-        .bento-icon-top-right {
-          position: absolute;
-          top: 20px;
-          right: 20px;
-          width: 45px;
-          height: 45px;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 1.4rem;
-        }
-        .bento-button {
-          width: 100%;
-          padding: 12px;
-          border-radius: 50px;
-          border: 1px solid #e0e0e0;
-          background: transparent;
-          font-weight: 600;
-          color: #111;
-          cursor: pointer;
-          transition: background 0.2s, color 0.2s, transform 0.2s ease, opacity 0.2s ease;
-        }
-        .hover-animate-btn:hover {
-          background: #111;
-          color: #fff;
-          transform: scale(1.03);
-          opacity: 0.9;
-        }
-        .player-controls i {
-          color: #888;
-          cursor: pointer;
-          transition: color 0.2s, transform 0.2s;
-        }
-        .player-controls i.hover-icon:hover {
-          color: #0078D4 !important;
-          transform: scale(1.1);
-        }
-        
-        /* --- Instagram Card Hover Effects (Expanding Ripple) --- */
-        .insta-card {
-          position: relative; 
-          overflow: hidden; 
-          background-color: #fff; 
-        }
+         .bento-card {
+           background: var(--win-surface);
+           border-radius: 24px;
+           box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+           transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+           position: relative;
+           overflow: hidden;
+         }
+         .hover-animate:hover {
+           transform: translateY(-8px);
+           box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+         }
+         .bento-icon-top-right {
+           position: absolute;
+           top: 20px;
+           right: 20px;
+           width: 45px;
+           height: 45px;
+           border-radius: 12px;
+           display: flex;
+           align-items: center;
+           justify-content: center;
+           font-size: 1.4rem;
+         }
+         .bento-button {
+           width: 100%;
+           padding: 12px;
+           border-radius: 50px;
+           border: 1px solid var(--win-border);
+           background: transparent;
+           font-weight: 600;
+           color: var(--win-text);
+           cursor: pointer;
+           transition: background 0.2s, color 0.2s, transform 0.2s ease, opacity 0.2s ease;
+         }
+         .hover-animate-btn:hover {
+           background: var(--win-text);
+           color: var(--win-surface);
+           transform: scale(1.03);
+           opacity: 0.9;
+         }
+         .player-controls i {
+           color: var(--win-text-secondary);
+           cursor: pointer;
+           transition: color 0.2s, transform 0.2s;
+         }
+         .player-controls i.hover-icon:hover {
+           color: var(--win-blue) !important;
+           transform: scale(1.1);
+         }
+
+         /* --- Instagram Card Hover Effects (Expanding Ripple) --- */
+         .insta-card {
+           position: relative;
+           overflow: hidden;
+           background-color: var(--win-surface);
+         }
         .insta-card > * {
           position: relative;
           z-index: 1; 
@@ -417,7 +437,10 @@ function App() {
             if (isMobile) {
               mainContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
             } else {
-              mainContainerRef.current.scrollTo({ left: 0, behavior: "smooth" });
+              mainContainerRef.current.scrollTo({
+                left: 0,
+                behavior: "smooth",
+              });
             }
           }
         }}
@@ -483,35 +506,66 @@ function App() {
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  backgroundColor: "#fff",
+                  backgroundColor: "var(--win-surface)",
                   overflow: "hidden",
                 }}
               >
                 {/* 1. Header (Profile Pic & Name) */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "12px 16px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                    }}
+                  >
                     {/* Instagram Story Gradient Ring */}
-                    <div style={{
-                      padding: "2px",
-                      background: "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
-                      borderRadius: "50%",
-                      display: "flex"
-                    }}>
-                      <div style={{
-                        width: "28px",
-                        height: "28px",
+                    <div
+                      style={{
+                        padding: "2px",
+                        background:
+                          "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
                         borderRadius: "50%",
-                        backgroundImage: "url(/profile.png)", // Tiny profile pic
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                        border: "2px solid #fff"
-                      }}></div>
+                        display: "flex",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "28px",
+                          height: "28px",
+                          borderRadius: "50%",
+                          backgroundImage: "url(/profile.png)", // Tiny profile pic
+                          backgroundSize: "cover",
+                          backgroundPosition: "center",
+                          border: "2px solid var(--win-surface)",
+                        }}
+                      ></div>
                     </div>
-                    <span style={{ fontSize: "0.9rem", fontWeight: 600, color: "#262626" }}>
+                    <span
+                      style={{
+                        fontSize: "0.9rem",
+                        fontWeight: 600,
+                        color: "var(--win-text)",
+                      }}
+                    >
                       laxsauce_
                     </span>
                   </div>
-                  <i className="fas fa-ellipsis-v" style={{ color: "#262626", cursor: "pointer", fontSize: "0.9rem" }}></i>
+                  <i
+                    className="fas fa-ellipsis-v"
+                    style={{
+                      color: "var(--win-text)",
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                    }}
+                  ></i>
                 </div>
 
                 {/* 2. Main Square Image */}
@@ -522,30 +576,56 @@ function App() {
                     backgroundImage: "url(/profile.png)", // Replace with your main photo
                     backgroundSize: "cover",
                     backgroundPosition: "center",
-                    backgroundColor: "#fafafa"
+                    backgroundColor: "var(--win-bg)",
                   }}
                 ></div>
 
                 {/* 3. Action Bar (Like, Comment, Share, Save) */}
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 16px" }}>
-                  <div style={{ display: "flex", gap: "16px", fontSize: "1.3rem", color: "#262626" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "12px 16px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "16px",
+                      fontSize: "1.3rem",
+                      color: "var(--win-text)",
+                    }}
+                  >
                     {/* Heart icon with a fun red hover effect */}
-                    <i 
-                      className="far fa-heart" 
-                      style={{ cursor: "pointer", transition: "color 0.2s" }} 
+                    <i
+                      className="far fa-heart"
+                      style={{ cursor: "pointer", transition: "color 0.2s" }}
                       onMouseEnter={(e) => {
                         e.target.className = "fas fa-heart";
                         e.target.style.color = "#ed4956";
-                      }} 
+                      }}
                       onMouseLeave={(e) => {
                         e.target.className = "far fa-heart";
-                        e.target.style.color = "#262626";
+                        e.target.style.color = "var(--win-text)";
                       }}
                     ></i>
-                    <i className="far fa-comment" style={{ cursor: "pointer" }}></i>
-                    <i className="far fa-paper-plane" style={{ cursor: "pointer" }}></i>
+                    <i
+                      className="far fa-comment"
+                      style={{ cursor: "pointer" }}
+                    ></i>
+                    <i
+                      className="far fa-paper-plane"
+                      style={{ cursor: "pointer" }}
+                    ></i>
                   </div>
-                  <i className="far fa-bookmark" style={{ fontSize: "1.3rem", color: "#262626", cursor: "pointer" }}></i>
+                  <i
+                    className="far fa-bookmark"
+                    style={{
+                      fontSize: "1.3rem",
+                      color: "var(--win-text)",
+                      cursor: "pointer",
+                    }}
+                  ></i>
                 </div>
               </div>
 
@@ -573,14 +653,17 @@ function App() {
                       style={{
                         fontSize: "1.3rem",
                         fontWeight: 700,
-                        color: "#111",
+                        color: "var(--win-text)",
                         margin: "0 0 4px 0",
                       }}
-                    >
-                    </h3>
+                    ></h3>
                     <p
                       className="insta-text-sub"
-                      style={{ fontSize: "0.9rem", color: "#999", margin: 0 }}
+                      style={{
+                        fontSize: "0.9rem",
+                        color: "var(--win-text-secondary)",
+                        margin: 0,
+                      }}
                     >
                       @laxsauce_
                     </p>
@@ -609,7 +692,7 @@ function App() {
                   className="insta-text-body"
                   style={{
                     fontSize: "1rem",
-                    color: "#333",
+                    color: "var(--win-text)",
                     lineHeight: "1.5",
                     margin: "16px 0",
                   }}
@@ -686,7 +769,7 @@ function App() {
                     style={{
                       fontSize: "1.1rem",
                       fontWeight: 700,
-                      color: "#111",
+                      color: "var(--win-text)",
                       margin: "0 0 2px 0", // Slightly reduced to keep the artist name close
                       whiteSpace: "nowrap",
                       overflow: "hidden",
@@ -699,16 +782,22 @@ function App() {
                   {/* Changed to div for a new line and added fontSize to make it smaller */}
                   <div
                     style={{
-                      color: "#333",
+                      color: "var(--win-text)",
                       fontWeight: 500,
                       fontSize: "0.85rem",
                       marginBottom: "4px",
                     }}
                   >
-                   <span> Renz Verano</span>
+                    <span> Renz Verano</span>
                   </div>
 
-                  <p style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}>
+                  <p
+                    style={{
+                      fontSize: "0.9rem",
+                      color: "var(--win-text-secondary)",
+                      margin: 0,
+                    }}
+                  >
                     {isPlaying ? "Now Playing" : "Paused"}
                   </p>
                 </div>
@@ -720,7 +809,7 @@ function App() {
                     style={{
                       width: "100%",
                       height: "4px",
-                      background: "#e0e0e0",
+                      background: "var(--win-border)",
                       borderRadius: "2px",
                       cursor: "pointer",
                     }}
@@ -749,7 +838,7 @@ function App() {
                       display: "flex",
                       justifyContent: "space-between",
                       fontSize: "0.7rem",
-                      color: "#999",
+                      color: "var(--win-text-secondary)",
                       marginTop: "4px",
                     }}
                   >
@@ -776,14 +865,14 @@ function App() {
                     gap: "20px",
                     alignItems: "center",
                     padding: "10px 16px",
-                    background: "#f9f9f9",
+                    background: "var(--win-gray-100)",
                     borderRadius: "50px",
                     marginTop: "8px",
                   }}
                 >
                   <i
                     className="fas fa-backward hover-icon"
-                    style={{ color: "#666" }}
+                    style={{ color: "var(--win-text-secondary)" }}
                     onClick={() => {
                       if (audioRef.current) {
                         audioRef.current.currentTime = 0;
@@ -792,7 +881,7 @@ function App() {
                   ></i>
                   <i
                     className={`fas ${isPlaying ? "fa-pause" : "fa-play"} hover-icon`}
-                    style={{ fontSize: "1.2rem", color: "#111" }}
+                    style={{ fontSize: "1.2rem", color: "var(--win-text)" }}
                     onClick={() => {
                       if (audioRef.current) {
                         if (isPlaying) {
@@ -806,7 +895,7 @@ function App() {
                   ></i>
                   <i
                     className="fas fa-forward hover-icon"
-                    style={{ color: "#666" }}
+                    style={{ color: "var(--win-text-secondary)" }}
                     onClick={() => {
                       if (audioRef.current && duration) {
                         audioRef.current.currentTime = Math.min(
@@ -818,7 +907,7 @@ function App() {
                   ></i>
                   <i
                     className="fas fa-volume-up hover-icon"
-                    style={{ color: "#666" }}
+                    style={{ color: "var(--win-text-secondary)" }}
                   ></i>
                 </div>
               </div>
@@ -835,7 +924,10 @@ function App() {
                 {/* Changed top right icon background to gray */}
                 <div
                   className="bento-icon-top-right stats-icon-bg"
-                  style={{ background: "#555555", color: "#fff" }}
+                  style={{
+                    background: "var(--win-gray-400)",
+                    color: "var(--win-surface)",
+                  }}
                 >
                   <i className="fas fa-code"></i>
                 </div>
@@ -847,7 +939,9 @@ function App() {
                     height: "80px",
                     borderRadius: "12px",
                     background:
-                      activeStatsView === "stats" ? "#111" : "transparent",
+                      activeStatsView === "stats"
+                        ? "var(--win-text)"
+                        : "transparent",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -862,7 +956,7 @@ function App() {
                     <div
                       style={{
                         textAlign: "center",
-                        color: "#fff",
+                        color: "var(--win-surface)",
                         display: "flex",
                         flexDirection: "column",
                         justifyContent: "center",
@@ -936,14 +1030,18 @@ function App() {
                         style={{
                           fontSize: "1.1rem",
                           fontWeight: 700,
-                          color: "#111",
+                          color: "var(--win-text)",
                           margin: "0 0 4px 0",
                         }}
                       >
                         Portfolio Analytics
                       </h3>
                       <p
-                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                        style={{
+                          fontSize: "0.9rem",
+                          color: "var(--win-text-secondary)",
+                          margin: 0,
+                        }}
                       >
                         Total lifetime views
                       </p>
@@ -955,14 +1053,18 @@ function App() {
                         style={{
                           fontSize: "1.1rem",
                           fontWeight: 700,
-                          color: "#111",
+                          color: "var(--win-text)",
                           margin: "0 0 4px 0",
                         }}
                       >
                         HTML5
                       </h3>
                       <p
-                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                        style={{
+                          fontSize: "0.9rem",
+                          color: "var(--win-text-secondary)",
+                          margin: 0,
+                        }}
                       >
                         Structure & Semantics
                       </p>
@@ -974,14 +1076,18 @@ function App() {
                         style={{
                           fontSize: "1.1rem",
                           fontWeight: 700,
-                          color: "#111",
+                          color: "var(--win-text)",
                           margin: "0 0 4px 0",
                         }}
                       >
                         CSS3 / Tailwind
                       </h3>
                       <p
-                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                        style={{
+                          fontSize: "0.9rem",
+                          color: "var(--win-text-secondary)",
+                          margin: 0,
+                        }}
                       >
                         Styling & Animations
                       </p>
@@ -993,14 +1099,18 @@ function App() {
                         style={{
                           fontSize: "1.1rem",
                           fontWeight: 700,
-                          color: "#111",
+                          color: "var(--win-text)",
                           margin: "0 0 4px 0",
                         }}
                       >
                         JavaScript
                       </h3>
                       <p
-                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                        style={{
+                          fontSize: "0.9rem",
+                          color: "var(--win-text-secondary)",
+                          margin: 0,
+                        }}
                       >
                         Interactive Logic
                       </p>
@@ -1012,14 +1122,18 @@ function App() {
                         style={{
                           fontSize: "1.1rem",
                           fontWeight: 700,
-                          color: "#111",
+                          color: "var(--win-text)",
                           margin: "0 0 4px 0",
                         }}
                       >
                         PHP
                       </h3>
                       <p
-                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                        style={{
+                          fontSize: "0.9rem",
+                          color: "var(--win-text-secondary)",
+                          margin: 0,
+                        }}
                       >
                         Backend processing
                       </p>
@@ -1031,14 +1145,18 @@ function App() {
                         style={{
                           fontSize: "1.1rem",
                           fontWeight: 700,
-                          color: "#111",
+                          color: "var(--win-text)",
                           margin: "0 0 4px 0",
                         }}
                       >
                         Laravel
                       </h3>
                       <p
-                        style={{ fontSize: "0.9rem", color: "#777", margin: 0 }}
+                        style={{
+                          fontSize: "0.9rem",
+                          color: "var(--win-text-secondary)",
+                          margin: 0,
+                        }}
                       >
                         Framework architecture
                       </p>
@@ -1054,7 +1172,7 @@ function App() {
                     justifyContent: "space-between",
                     alignItems: "center",
                     padding: "10px 16px",
-                    background: "#f9f9f9",
+                    background: "var(--win-gray-100)",
                     borderRadius: "50px",
                     marginTop: "16px",
                   }}
@@ -1064,7 +1182,10 @@ function App() {
                     className="fas fa-eye hover-icon"
                     onClick={() => setActiveStatsView("stats")}
                     style={{
-                      color: activeStatsView === "stats" ? "#555555" : "#111",
+                      color:
+                        activeStatsView === "stats"
+                          ? "var(--win-text)"
+                          : "var(--win-text-secondary)",
                     }}
                     title="Stats"
                   ></i>
@@ -1072,7 +1193,10 @@ function App() {
                     className="fab fa-html5 hover-icon"
                     onClick={() => setActiveStatsView("html")}
                     style={{
-                      color: activeStatsView === "html" ? "#E34F26" : "#111",
+                      color:
+                        activeStatsView === "html"
+                          ? "#E34F26"
+                          : "var(--win-text-secondary)",
                     }}
                     title="HTML"
                   ></i>
@@ -1080,7 +1204,10 @@ function App() {
                     className="fab fa-css3-alt hover-icon"
                     onClick={() => setActiveStatsView("css")}
                     style={{
-                      color: activeStatsView === "css" ? "#1572B6" : "#111",
+                      color:
+                        activeStatsView === "css"
+                          ? "#1572B6"
+                          : "var(--win-text-secondary)",
                     }}
                     title="CSS"
                   ></i>
@@ -1088,7 +1215,10 @@ function App() {
                     className="fab fa-js hover-icon"
                     onClick={() => setActiveStatsView("js")}
                     style={{
-                      color: activeStatsView === "js" ? "#F7DF1E" : "#111",
+                      color:
+                        activeStatsView === "js"
+                          ? "#F7DF1E"
+                          : "var(--win-text-secondary)",
                     }}
                     title="JavaScript"
                   ></i>
@@ -1096,7 +1226,10 @@ function App() {
                     className="fab fa-php hover-icon"
                     onClick={() => setActiveStatsView("php")}
                     style={{
-                      color: activeStatsView === "php" ? "#777BB4" : "#111",
+                      color:
+                        activeStatsView === "php"
+                          ? "#777BB4"
+                          : "var(--win-text-secondary)",
                     }}
                     title="PHP"
                   ></i>
@@ -1104,7 +1237,10 @@ function App() {
                     className="fab fa-laravel hover-icon"
                     onClick={() => setActiveStatsView("laravel")}
                     style={{
-                      color: activeStatsView === "laravel" ? "#FF2D20" : "#111",
+                      color:
+                        activeStatsView === "laravel"
+                          ? "#FF2D20"
+                          : "var(--win-text-secondary)",
                     }}
                     title="Laravel"
                   ></i>
@@ -1113,7 +1249,7 @@ function App() {
             </div>
 
             {/* RIGHT COLUMN - ABOUT ME & SKILLS (Details) */}
-           {/* RIGHT COLUMN - ABOUT ME & SKILLS (Browser Window Style) */}
+            {/* RIGHT COLUMN - ABOUT ME & SKILLS (Browser Window Style) */}
             <div
               className="win-window hover-animate"
               style={{
@@ -1126,48 +1262,76 @@ function App() {
               {/* 1. Browser Title Bar */}
               <div className="win-titlebar">
                 <div className="win-titlebar-title">
-                  <i className="fab fa-chrome" style={{ color: "#0078D4" }}></i> Developer Profile
+                  <i
+                    className="fab fa-chrome"
+                    style={{ color: "var(--win-blue)" }}
+                  ></i>{" "}
+                  Developer Profile
                 </div>
                 <div className="win-titlebar-controls">
-                  <button className="win-btn"><i className="fas fa-minus"></i></button>
-                  <button className="win-btn"><i className="fas fa-expand"></i></button>
-                  <button className="win-btn close"><i className="fas fa-times"></i></button>
+                  <button className="win-btn">
+                    <i className="fas fa-minus"></i>
+                  </button>
+                  <button className="win-btn">
+                    <i className="fas fa-expand"></i>
+                  </button>
+                  <button className="win-btn close">
+                    <i className="fas fa-times"></i>
+                  </button>
                 </div>
               </div>
 
               {/* 2. Browser Address Bar */}
-              <div 
-                style={{ 
-                  padding: "8px 12px", 
-                  background: "#f3f3f3", 
-                  borderBottom: "1px solid var(--win-border)", 
-                  display: "flex", 
-                  alignItems: "center", 
-                  gap: "12px" 
+              <div
+                style={{
+                  padding: "8px 12px",
+                  background: "var(--win-gray-100)",
+                  borderBottom: "1px solid var(--win-border)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
                 }}
               >
-                <div style={{ display: "flex", gap: "8px", color: "#666", fontSize: "0.9rem" }}>
-                  <i className="fas fa-arrow-left" style={{ cursor: "pointer" }}></i>
-                  <i className="fas fa-arrow-right" style={{ cursor: "pointer", opacity: 0.3 }}></i>
-                  <i className="fas fa-redo" style={{ cursor: "pointer" }}></i>
-                </div>
-                <div 
-                  style={{ 
-                    flex: 1, 
-                    background: "#fff", 
-                    padding: "4px 12px", 
-                    borderRadius: "4px", 
-                    border: "1px solid #ddd", 
-                    fontSize: "0.85rem", 
-                    color: "#333", 
-                    display: "flex", 
-                    alignItems: "center", 
+                <div
+                  style={{
+                    display: "flex",
                     gap: "8px",
-                    boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)"
+                    color: "var(--win-text-secondary)",
+                    fontSize: "0.9rem",
                   }}
                 >
-                  <i className="fas fa-lock" style={{ fontSize: "0.75rem", color: "#107C10" }}></i>
-                  <span>https://https://portfolio-chopsuey.vercel.app/profile</span>
+                  <i
+                    className="fas fa-arrow-left"
+                    style={{ cursor: "pointer" }}
+                  ></i>
+                  <i
+                    className="fas fa-arrow-right"
+                    style={{ cursor: "pointer", opacity: 0.3 }}
+                  ></i>
+                  <i className="fas fa-redo" style={{ cursor: "pointer" }}></i>
+                </div>
+                <div
+                  style={{
+                    flex: 1,
+                    background: "var(--win-surface)",
+                    padding: "4px 12px",
+                    borderRadius: "4px",
+                    border: "1px solid var(--win-border)",
+                    fontSize: "0.85rem",
+                    color: "var(--win-text)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)",
+                  }}
+                >
+                  <i
+                    className="fas fa-lock"
+                    style={{ fontSize: "0.75rem", color: "var(--win-success)" }}
+                  ></i>
+                  <span>
+                    https://https://portfolio-chopsuey.vercel.app/profile
+                  </span>
                 </div>
               </div>
 
@@ -1180,14 +1344,14 @@ function App() {
                   flexDirection: "column",
                   overflowY: "auto",
                   flex: 1,
-                  background: "#ffffff"
+                  background: "var(--win-surface)",
                 }}
               >
                 <h1
                   style={{
                     fontSize: "3rem",
                     fontWeight: 700,
-                    color: "#111",
+                    color: "var(--win-text)",
                     marginBottom: "8px",
                     letterSpacing: "-1px",
                   }}
@@ -1198,12 +1362,12 @@ function App() {
                   style={{
                     fontSize: "1.2rem",
                     fontWeight: 500,
-                    color: "#0078D4",
+                    color: "var(--win-blue)",
                     marginBottom: "24px",
                   }}
                 >
                   {roleText}
-                  <span className="cursor" style={{ color: "#111" }}>
+                  <span className="cursor" style={{ color: "var(--win-text)" }}>
                     |
                   </span>
                 </h2>
@@ -1211,7 +1375,7 @@ function App() {
                 <div
                   style={{
                     fontSize: "1.05rem",
-                    color: "#555",
+                    color: "var(--win-text-secondary)",
                     lineHeight: "1.7",
                     marginBottom: "32px",
                   }}
@@ -1230,7 +1394,7 @@ function App() {
                   style={{
                     fontSize: "0.85rem",
                     fontWeight: 700,
-                    color: "#999",
+                    color: "var(--win-text-secondary)",
                     textTransform: "uppercase",
                     letterSpacing: "1px",
                     marginBottom: "16px",
@@ -1260,11 +1424,11 @@ function App() {
                       key={skill}
                       className="skill-badge"
                       style={{
-                        background: "#f5f5f5",
+                        background: "var(--win-gray-100)",
                         padding: "8px 16px",
                         borderRadius: "12px",
                         fontSize: "0.85rem",
-                        color: "#333",
+                        color: "var(--win-text)",
                         fontWeight: 600,
                       }}
                     >
@@ -1278,7 +1442,7 @@ function App() {
         </section>
 
         {/* ABOUT ME SECTION */}
-      {/* ABOUT ME SECTION */}
+        {/* ABOUT ME SECTION */}
         <section
           id="about"
           className="reveal-section"
@@ -1327,49 +1491,83 @@ function App() {
               >
                 {/* 1. Browser Title Bar */}
                 <div className="win-titlebar">
-                 <div className="win-titlebar-title">
-                  <i className="fab fa-chrome" style={{ color: "#0078D4" }}></i> About Me
-                </div>
+                  <div className="win-titlebar-title">
+                    <i
+                      className="fab fa-chrome"
+                      style={{ color: "var(--win-blue)" }}
+                    ></i>{" "}
+                    About Me
+                  </div>
                   <div className="win-titlebar-controls">
-                    <button className="win-btn"><i className="fas fa-minus"></i></button>
-                    <button className="win-btn"><i className="fas fa-expand"></i></button>
-                    <button className="win-btn close"><i className="fas fa-times"></i></button>
+                    <button className="win-btn">
+                      <i className="fas fa-minus"></i>
+                    </button>
+                    <button className="win-btn">
+                      <i className="fas fa-expand"></i>
+                    </button>
+                    <button className="win-btn close">
+                      <i className="fas fa-times"></i>
+                    </button>
                   </div>
                 </div>
 
                 {/* 2. Browser Address Bar */}
-                <div 
-                  style={{ 
-                    padding: "8px 12px", 
-                    background: "#f3f3f3", 
-                    borderBottom: "1px solid var(--win-border)", 
-                    display: "flex", 
-                    alignItems: "center", 
-                    gap: "12px" 
+                <div
+                  style={{
+                    padding: "8px 12px",
+                    background: "var(--win-gray-100)",
+                    borderBottom: "1px solid var(--win-border)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
                   }}
                 >
-                  <div style={{ display: "flex", gap: "8px", color: "#666", fontSize: "0.9rem" }}>
-                    <i className="fas fa-arrow-left" style={{ cursor: "pointer" }}></i>
-                    <i className="fas fa-arrow-right" style={{ cursor: "pointer", opacity: 0.3 }}></i>
-                    <i className="fas fa-redo" style={{ cursor: "pointer" }}></i>
-                  </div>
-                  <div 
-                    style={{ 
-                      flex: 1, 
-                      background: "#fff", 
-                      padding: "4px 12px", 
-                      borderRadius: "4px", 
-                      border: "1px solid #ddd", 
-                      fontSize: "0.85rem", 
-                      color: "#333", 
-                      display: "flex", 
-                      alignItems: "center", 
+                  <div
+                    style={{
+                      display: "flex",
                       gap: "8px",
-                      boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)"
+                      color: "var(--win-text-secondary)",
+                      fontSize: "0.9rem",
                     }}
                   >
-                    <i className="fas fa-lock" style={{ fontSize: "0.75rem", color: "#107C10" }}></i>
-                    <span>https://https://portfolio-chopsuey.vercel.app/hobbies</span>
+                    <i
+                      className="fas fa-arrow-left"
+                      style={{ cursor: "pointer" }}
+                    ></i>
+                    <i
+                      className="fas fa-arrow-right"
+                      style={{ cursor: "pointer", opacity: 0.3 }}
+                    ></i>
+                    <i
+                      className="fas fa-redo"
+                      style={{ cursor: "pointer" }}
+                    ></i>
+                  </div>
+                  <div
+                    style={{
+                      flex: 1,
+                      background: "var(--win-surface)",
+                      padding: "4px 12px",
+                      borderRadius: "4px",
+                      border: "1px solid var(--win-border)",
+                      fontSize: "0.85rem",
+                      color: "var(--win-text)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)",
+                    }}
+                  >
+                    <i
+                      className="fas fa-lock"
+                      style={{
+                        fontSize: "0.75rem",
+                        color: "var(--win-success)",
+                      }}
+                    ></i>
+                    <span>
+                      https://https://portfolio-chopsuey.vercel.app/hobbies
+                    </span>
                   </div>
                 </div>
 
@@ -1383,35 +1581,58 @@ function App() {
                     justifyContent: "center",
                     overflowY: "auto",
                     flex: 1,
-                    background: "#ffffff"
+                    background: "var(--win-surface)",
                   }}
                 >
-                  <p className="section-label" style={{ marginBottom: "12px" }}>GET TO KNOW ME</p>
-                  <h2 className="section-title" style={{ fontSize: "3rem", marginBottom: "20px" }}>
+                  <p className="section-label" style={{ marginBottom: "12px" }}>
+                    GET TO KNOW ME
+                  </p>
+                  <h2
+                    className="section-title"
+                    style={{ fontSize: "3rem", marginBottom: "20px" }}
+                  >
                     My <span>Hobbies</span>
                   </h2>
-                <p style={{ fontSize: "1.05rem", color: "#555", lineHeight: "1.7", marginBottom: "28px" }}>
-                    When I'm not deep into coding, you'll usually find me playing online games. 
-                    Whether I'm grinding ranked matchmaking, exploring massive open worlds, or just 
-                    hanging out with friends on Discord, I love immersing myself in competitive and 
-                    cooperative gaming universes to unwind after a long day of development.
+                  <p
+                    style={{
+                      fontSize: "1.05rem",
+                      color: "var(--win-text-secondary)",
+                      lineHeight: "1.7",
+                      marginBottom: "28px",
+                    }}
+                  >
+                    When I'm not deep into coding, you'll usually find me
+                    playing online games. Whether I'm grinding ranked
+                    matchmaking, exploring massive open worlds, or just hanging
+                    out with friends on Discord, I love immersing myself in
+                    competitive and cooperative gaming universes to unwind after
+                    a long day of development.
                   </p>
 
                   {/* Hobby Tags */}
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
-                    {["Gaming", "Basketball", "Music", "Photography", "Travel", "Coding"].map((hobby, idx) => (
+                  <div
+                    style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}
+                  >
+                    {[
+                      "Gaming",
+                      "Basketball",
+                      "Music",
+                      "Photography",
+                      "Travel",
+                      "Coding",
+                    ].map((hobby, idx) => (
                       <motion.span
                         key={hobby}
                         initial={{ opacity: 0, scale: 0.8 }}
                         whileInView={{ opacity: 1, scale: 1 }}
                         transition={{ delay: idx * 0.1 }}
                         style={{
-                          background: "#f0f0f0",
+                          background: "var(--win-gray-100)",
                           padding: "8px 18px",
                           borderRadius: "50px",
                           fontSize: "0.9rem",
                           fontWeight: 600,
-                          color: "#333",
+                          color: "var(--win-text)",
                           boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
                         }}
                       >
@@ -1431,12 +1652,12 @@ function App() {
                 gridTemplateRows: "auto 1fr", // Let top cards size naturally, bottom card fills the rest
                 gap: "20px",
                 height: "100%",
-                padding: "10px 0" // Give a tiny bit of breathing room inside the 80vh container
+                padding: "10px 0", // Give a tiny bit of breathing room inside the 80vh container
               }}
             >
               {/* TOP LEFT CARD - GAMING (Instagram hover) */}
-            {/* TOP LEFT CARD - GAMING (Discord Video Style with Ripple Hover) */}
-             {/* TOP LEFT CARD - DOTA 2 (Steam Light Theme w/ Status Dot) */}
+              {/* TOP LEFT CARD - GAMING (Discord Video Style with Ripple Hover) */}
+              {/* TOP LEFT CARD - DOTA 2 (Steam Light Theme w/ Status Dot) */}
               <motion.div
                 className="bento-card hover-animate steam-card-light"
                 initial={{ opacity: 0, scale: 0.8 }}
@@ -1447,59 +1668,86 @@ function App() {
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "center",
-                  backgroundColor: "#ffffff", // Light Theme White
-                  border: "1px solid #e3e5e8", // Light theme border
+                  backgroundColor: "var(--win-surface)",
+                  border: "1px solid var(--win-border)",
                 }}
               >
                 {/* CSS specifically for the Steam Expanding Ripple Hover */}
                 <style>{`
-                  .steam-card-light {
-                    position: relative; 
-                    overflow: hidden; 
-                  }
-                  .steam-card-light > * {
-                    position: relative;
-                    z-index: 1; 
-                  }
-                  .steam-card-light::before {
-                    content: "";
-                    position: absolute;
-                    top: 24px;   
-                    right: 24px; 
-                    width: 40px; 
-                    height: 40px;
-                    background-color: #2a475e; /* Steam Dark Navy for the hover ripple */
-                    border-radius: 50%; 
-                    transform: scale(0); 
-                    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); 
-                    z-index: 0; 
-                  }
-                  .steam-card-light:hover::before {
-                    transform: scale(35); 
-                  }
-                  /* Makes text turn white when hovered */
-                  .steam-card-light:hover h3, 
-                  .steam-card-light:hover span, 
-                  .steam-card-light:hover i {
-                    color: #ffffff !important;
-                    transition: color 0.3s ease;
-                  }
-                `}</style>
+                   .steam-card-light {
+                     position: relative;
+                     overflow: hidden;
+                   }
+                   .steam-card-light > * {
+                     position: relative;
+                     z-index: 1;
+                   }
+                   .steam-card-light::before {
+                     content: "";
+                     position: absolute;
+                     top: 24px;
+                     right: 24px;
+                     width: 40px;
+                     height: 40px;
+                     background-color: #2a475e; /* Steam Dark Navy for the hover ripple */
+                     border-radius: 50%;
+                     transform: scale(0);
+                     transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+                     z-index: 0;
+                   }
+                   .steam-card-light:hover::before {
+                     transform: scale(35);
+                   }
+                   /* Makes text turn white when hovered */
+                   .steam-card-light:hover h3,
+                   .steam-card-light:hover span,
+                   .steam-card-light:hover i {
+                     color: #ffffff !important;
+                     transition: color 0.3s ease;
+                   }
+                 `}</style>
 
                 {/* Activity Header */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
-                  <h3 style={{ fontSize: "0.75rem", fontWeight: 800, color: "#90ba3c", textTransform: "uppercase", margin: 0, letterSpacing: "0.5px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <h3
+                    style={{
+                      fontSize: "0.75rem",
+                      fontWeight: 800,
+                      color: "#90ba3c",
+                      textTransform: "uppercase",
+                      margin: 0,
+                      letterSpacing: "0.5px",
+                    }}
+                  >
                     Currently In-Game
                   </h3>
                   {/* Changed Steam icon to Dark Blue */}
-                  <i className="fab fa-steam" style={{ color: "#2a475e", fontSize: "1.2rem" }}></i>
+                  <i
+                    className="fab fa-steam"
+                    style={{ color: "#2a475e", fontSize: "1.2rem" }}
+                  ></i>
                 </div>
 
                 {/* Game Info Row */}
-                <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
-                  
+                <div
+                  style={{ display: "flex", gap: "16px", alignItems: "center" }}
+                >
                   {/* Dota 2 Live Video Container */}
-                  <div style={{ position: "relative", width: "65px", height: "65px", flexShrink: 0 }}>
+                  <div
+                    style={{
+                      position: "relative",
+                      width: "65px",
+                      height: "65px",
+                      flexShrink: 0,
+                    }}
+                  >
                     <video
                       autoPlay
                       loop
@@ -1510,35 +1758,65 @@ function App() {
                         width: "100%",
                         height: "100%",
                         objectFit: "cover",
-                        borderRadius: "12px", 
-                        boxShadow: "0 4px 10px rgba(0,0,0,0.1)" 
+                        borderRadius: "12px",
+                        boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
                       }}
                     />
                     {/* Steam green circle status dot (Matches the Discord style) */}
-                    <div style={{
-                      position: "absolute",
-                      bottom: "-4px",
-                      right: "-4px",
-                      width: "16px",
-                      height: "16px",
-                      backgroundColor: "#90ba3c", // Steam Green
-                      borderRadius: "50%",
-                      border: "3px solid #ffffff", // White border to match background
-                      zIndex: 2
-                    }}></div>
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: "-4px",
+                        right: "-4px",
+                        width: "16px",
+                        height: "16px",
+                        backgroundColor: "#90ba3c", // Steam Green
+                        borderRadius: "50%",
+                        border: "3px solid var(--win-surface)", // White border to match background
+                        zIndex: 2,
+                      }}
+                    ></div>
                   </div>
-                  
+
                   {/* Steam Text Layout */}
-                  <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <span style={{ fontSize: "1rem", fontWeight: 700, color: "#060607" }}>Dota 2</span>
-                    <span style={{ fontSize: "0.85rem", color: "#4e5058" }}>Competitive esports</span>
-                    <span style={{ fontSize: "0.85rem", color: "#4e5058" }}>Ranked Matchmaking</span>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "1rem",
+                        fontWeight: 700,
+                        color: "var(--win-text)",
+                      }}
+                    >
+                      Dota 2
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "0.85rem",
+                        color: "var(--win-text-secondary)",
+                      }}
+                    >
+                      Competitive esports
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "0.85rem",
+                        color: "var(--win-text-secondary)",
+                      }}
+                    >
+                      Ranked Matchmaking
+                    </span>
                   </div>
                 </div>
               </motion.div>
 
               {/* TOP RIGHT CARD - BASKETBALL (Instagram hover) */}
-             {/* TOP RIGHT CARD - GENSHIN IMPACT (Discord Light Theme) */}
+              {/* TOP RIGHT CARD - GENSHIN IMPACT (Discord Light Theme) */}
               <motion.div
                 className="bento-card hover-animate discord-card"
                 initial={{ opacity: 0, scale: 0.8 }}
@@ -1549,8 +1827,8 @@ function App() {
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "center",
-                  backgroundColor: "#ffffff", // Changed to White
-                  border: "1px solid #e3e5e8", // Light theme border
+                  backgroundColor: "var(--win-surface)",
+                  border: "1px solid var(--win-border)",
                 }}
               >
                 {/* CSS specifically for the Discord Expanding Ripple Hover */}
@@ -1589,18 +1867,45 @@ function App() {
                 `}</style>
 
                 {/* Activity Header */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
-                  <h3 style={{ fontSize: "0.75rem", fontWeight: 800, color: "#4e5058", textTransform: "uppercase", margin: 0, letterSpacing: "0.5px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <h3
+                    style={{
+                      fontSize: "0.75rem",
+                      fontWeight: 800,
+                      color: "var(--win-text-secondary)",
+                      textTransform: "uppercase",
+                      margin: 0,
+                      letterSpacing: "0.5px",
+                    }}
+                  >
                     Playing a game
                   </h3>
-                  <i className="fab fa-discord" style={{ color: "#5865F2", fontSize: "1.2rem" }}></i>
+                  <i
+                    className="fab fa-discord"
+                    style={{ color: "#5865F2", fontSize: "1.2rem" }}
+                  ></i>
                 </div>
 
                 {/* Game Info Row */}
-                <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
-                  
+                <div
+                  style={{ display: "flex", gap: "16px", alignItems: "center" }}
+                >
                   {/* Genshin Impact Video Container */}
-                  <div style={{ position: "relative", width: "65px", height: "65px", flexShrink: 0 }}>
+                  <div
+                    style={{
+                      position: "relative",
+                      width: "65px",
+                      height: "65px",
+                      flexShrink: 0,
+                    }}
+                  >
                     <video
                       autoPlay
                       loop
@@ -1611,29 +1916,59 @@ function App() {
                         width: "100%",
                         height: "100%",
                         objectFit: "cover",
-                        borderRadius: "12px", 
-                        boxShadow: "0 4px 10px rgba(0,0,0,0.1)" // Softened the shadow for light theme
+                        borderRadius: "12px",
+                        boxShadow: "0 4px 10px rgba(0,0,0,0.1)", // Softened the shadow for light theme
                       }}
                     />
                     {/* Tiny green online status dot */}
-                    <div style={{
-                      position: "absolute",
-                      bottom: "-4px",
-                      right: "-4px",
-                      width: "16px",
-                      height: "16px",
-                      backgroundColor: "#23A559",
-                      borderRadius: "50%",
-                      border: "3px solid #ffffff", // Matches the new white background
-                      zIndex: 2
-                    }}></div>
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: "-4px",
+                        right: "-4px",
+                        width: "16px",
+                        height: "16px",
+                        backgroundColor: "#23A559",
+                        borderRadius: "50%",
+                        border: "3px solid var(--win-surface)", // Matches the new white background
+                        zIndex: 2,
+                      }}
+                    ></div>
                   </div>
-                  
+
                   {/* Discord Text Layout */}
-                  <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <span style={{ fontSize: "1rem", fontWeight: 700, color: "#060607" }}>Genshin Impact</span>
-                    <span style={{ fontSize: "0.85rem", color: "#4e5058" }}>Action RPG</span>
-                    <span style={{ fontSize: "0.85rem", color: "#4e5058" }}>Playing as Yelan 🎲</span>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "1rem",
+                        fontWeight: 700,
+                        color: "var(--win-text)",
+                      }}
+                    >
+                      Genshin Impact
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "0.85rem",
+                        color: "var(--win-text-secondary)",
+                      }}
+                    >
+                      Action RPG
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "0.85rem",
+                        color: "var(--win-text-secondary)",
+                      }}
+                    >
+                      Playing as Yelan 🎲
+                    </span>
                   </div>
                 </div>
               </motion.div>
@@ -1648,35 +1983,141 @@ function App() {
                   gridColumn: "1 / -1", // Spans both columns
                   display: "flex",
                   flexDirection: "column",
-                  backgroundColor: "#fff",
+                  backgroundColor: "var(--win-surface)",
                   overflow: "hidden",
+                  position: "relative",
                 }}
               >
+                {/* CSS for macOS-style carousel filters */}
+                <style>{`
+                  .carousel-filters {
+                    display: flex;
+                    justifyContent: center;
+                    alignItems: center;
+                    gap: 16px;
+                    padding: 8px 12px;
+                    background: transparent;
+                    border-radius: 12px;
+                    opacity: 0;
+                    transform: translateX(-50%) translateY(10px);
+                    transition: opacity 0.3s ease, transform 0.3s ease;
+                    position: absolute;
+                    bottom: 20px;
+                    left: 50%;
+                    z-index: 10;
+                  }
+                  .bento-card:hover .carousel-filters {
+                    opacity: 1;
+                    transform: translateX(-50%) translateY(0);
+                  }
+                  .carousel-filters button {
+                    padding: 8px;
+                    font-size: 1.5rem;
+                    border: none;
+                    borderRadius: 50%;
+                    background: transparent;
+                    color: white;
+                    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                    opacity: 0.9;
+                    display: flex;
+                    alignItems: center;
+                    justifyContent-content: center;
+                    width: 40px;
+                    height: 40px;
+                    position: relative;
+                  }
+                  .carousel-filters button:hover {
+                    opacity: 1;
+                    color: #ed4956;
+                    background: rgba(255, 255, 255, 0.1);
+                    transform: scale(1.15);
+                  }
+                  .carousel-filters button.active {
+                    opacity: 1;
+                    color: #ed4956;
+                  }
+                  .carousel-filters button::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    white-space: nowrap; /* Fixed: standard CSS uses a hyphen */
+    opacity: 0;
+    transition: all 0.2s ease;
+    pointer-events: none;
+    
+    /* Add these lines to control the font */
+    font-size: 12px;           /* Adjust this value as needed */
+    font-weight: 500;          /* Makes it a bit clearer on dark backgrounds */
+    padding: 4px 8px;          /* Recommended: adds space around the text */
+    border-radius: 4px;        /* Recommended: softens the corners */
+}
+                  .carousel-filters button:hover::after {
+                    opacity: 1;
+                    transform: translateX(-50%) scale(1);
+                  }
+                `}</style>
                 {/* 1. Header (Profile Pic & Name) */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 16px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "10px 16px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                    }}
+                  >
                     {/* Instagram Story Gradient Ring */}
-                    <div style={{
-                      padding: "2px",
-                      background: "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
-                      borderRadius: "50%",
-                      display: "flex"
-                    }}>
-                      <div style={{
-                        width: "28px",
-                        height: "28px",
+                    <div
+                      style={{
+                        padding: "2px",
+                        background:
+                          "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
                         borderRadius: "50%",
-                        backgroundImage: "url(/profile.png)",
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                        border: "2px solid #fff"
-                      }}></div>
+                        display: "flex",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "28px",
+                          height: "28px",
+                          borderRadius: "50%",
+                          backgroundImage: "url(/profile.png)",
+                          backgroundSize: "cover",
+                          backgroundPosition: "center",
+                          border: "2px solid var(--win-surface)",
+                        }}
+                      ></div>
                     </div>
-                    <span style={{ fontSize: "0.9rem", fontWeight: 600, color: "#262626" }}>
+                    <span
+                      style={{
+                        fontSize: "0.9rem",
+                        fontWeight: 600,
+                        color: "var(--win-text)",
+                      }}
+                    >
                       laxsauce_
                     </span>
                   </div>
-                  <i className="fas fa-ellipsis-v" style={{ color: "#262626", cursor: "pointer", fontSize: "0.9rem" }}></i>
+                  <i
+                    className="fas fa-ellipsis-v"
+                    style={{
+                      color: "var(--win-text)",
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                    }}
+                  ></i>
                 </div>
 
                 {/* 2. Main Image (Dynamic Carousel) - Uses flex: 1 to auto-fit remaining height */}
@@ -1686,120 +2127,163 @@ function App() {
                     width: "100%",
                     minHeight: "100px", // Ensures it doesn't collapse too much on small screens
                     position: "relative",
-                    backgroundColor: "#fafafa"
+                    backgroundColor: "var(--win-bg)",
                   }}
                 >
                   <motion.img
                     key={`${activeCarouselView}-${carouselIdx}`}
                     src={
-                      activeCarouselView === "sunsets" ? sunsetImages[carouselIdx] :
-                      activeCarouselView === "food" ? foodImages[carouselIdx] :
-                      activeCarouselView === "cat" ? catImages[carouselIdx] : 
-                      activeCarouselView === "anime" ? animeImages[carouselIdx] : personImages[carouselIdx]
+                      activeCarouselView === "sunsets"
+                        ? sunsetImages[carouselIdx]
+                        : activeCarouselView === "food"
+                          ? foodImages[carouselIdx]
+                          : activeCarouselView === "cat"
+                            ? catImages[carouselIdx]
+                            : activeCarouselView === "anime"
+                              ? animeImages[carouselIdx]
+                              : personImages[carouselIdx]
                     }
                     alt={activeCarouselView}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.4 }}
-                    style={{ 
-                      width: "100%", 
-                      height: "100%", 
+                    style={{
+                      width: "100%",
+                      height: "100%",
                       objectFit: "cover",
                       position: "absolute",
                       top: 0,
-                      left: 0
+                      left: 0,
                     }}
                   />
+                  {/* INTERACTIVE BUTTON ROW - Overlaid on image, shows on hover */}
+                  <div className="carousel-filters">
+                    <button
+                      onClick={() => {
+                        setActiveCarouselView("sunsets");
+                        setCarouselIdx(0);
+                      }}
+                      className={
+                        activeCarouselView === "sunsets" ? "active" : ""
+                      }
+                      data-tooltip="Sunsets"
+                    >
+                      <i className="fas fa-sun"></i>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setActiveCarouselView("food");
+                        setCarouselIdx(0);
+                      }}
+                      className={activeCarouselView === "food" ? "active" : ""}
+                      data-tooltip="Food"
+                    >
+                      <i className="fas fa-utensils"></i>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setActiveCarouselView("cat");
+                        setCarouselIdx(0);
+                      }}
+                      className={activeCarouselView === "cat" ? "active" : ""}
+                      data-tooltip="Pets"
+                    >
+                      <i className="fas fa-paw"></i>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setActiveCarouselView("anime");
+                        setCarouselIdx(0);
+                      }}
+                      className={activeCarouselView === "anime" ? "active" : ""}
+                      data-tooltip="Anime"
+                    >
+                      <i className="fas fa-tv"></i>
+                    </button>
+                  </div>
                 </div>
 
                 {/* 3. Action Bar (Like, Comment, Share, Save) */}
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 16px 4px 16px" }}>
-                  <div style={{ display: "flex", gap: "16px", fontSize: "1.2rem", color: "#262626" }}>
-                    <i 
-                      className="far fa-heart" 
-                      style={{ cursor: "pointer", transition: "color 0.2s" }} 
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "10px 16px 4px 16px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "16px",
+                      fontSize: "1.2rem",
+                      color: "var(--win-text)",
+                    }}
+                  >
+                    <i
+                      className="far fa-heart"
+                      style={{ cursor: "pointer", transition: "color 0.2s" }}
                       onMouseEnter={(e) => {
                         e.target.className = "fas fa-heart";
                         e.target.style.color = "#ed4956";
-                      }} 
+                      }}
                       onMouseLeave={(e) => {
                         e.target.className = "far fa-heart";
-                        e.target.style.color = "#262626";
+                        e.target.style.color = "var(--win-text)";
                       }}
                     ></i>
-                    <i className="far fa-comment" style={{ cursor: "pointer" }}></i>
-                    <i className="far fa-paper-plane" style={{ cursor: "pointer" }}></i>
+                    <i
+                      className="far fa-comment"
+                      style={{ cursor: "pointer" }}
+                    ></i>
+                    <i
+                      className="far fa-paper-plane"
+                      style={{ cursor: "pointer" }}
+                    ></i>
                   </div>
-                  <i className="far fa-bookmark" style={{ fontSize: "1.2rem", color: "#262626", cursor: "pointer" }}></i>
+                  <i
+                    className="far fa-bookmark"
+                    style={{
+                      fontSize: "1.2rem",
+                      color: "var(--win-text)",
+                      cursor: "pointer",
+                    }}
+                  ></i>
                 </div>
 
                 {/* 4. Caption & Interactive Buttons */}
-                <div style={{ padding: "0 16px 16px 16px", display: "flex", flexDirection: "column", gap: "10px" }}>
-                  
+                <div
+                  style={{
+                    padding: "0 16px 16px 16px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                  }}
+                >
                   {/* IG Caption */}
-                  <div style={{ fontSize: "0.85rem", color: "#262626", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    <span style={{ fontWeight: 600, marginRight: "6px" }}>laxsauce_</span>
-                    {activeCarouselView === "sunsets" ? "Beautiful weather & sunsets 🌅" :
-                     activeCarouselView === "food" ? "Delicious favorite foods 🍔" :
-                     activeCarouselView === "cat" ? "My favorite pets 🐾" : 
-                     activeCarouselView === "anime" ? "Anime I love 📺" : "My favorite person ❤️"}
-                  </div>
-
-                  {/* INTERACTIVE BUTTON ROW (Clicking these changes the image) */}
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "2px" }}>
-                    
-                    <button
-                      onClick={() => { setActiveCarouselView("sunsets"); setCarouselIdx(0); }}
-                      style={{
-                        display: "flex", alignItems: "center", gap: "4px",
-                        padding: "4px 10px", borderRadius: "20px", border: "none",
-                        background: activeCarouselView === "sunsets" ? "#ed4956" : "#f0f0f0",
-                        color: activeCarouselView === "sunsets" ? "#fff" : "#262626",
-                        cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s"
-                      }}
-                    >
-                      <i className="fas fa-sun"></i> Sunsets
-                    </button>
-
-                    <button
-                      onClick={() => { setActiveCarouselView("food"); setCarouselIdx(0); }}
-                      style={{
-                        display: "flex", alignItems: "center", gap: "4px",
-                        padding: "4px 10px", borderRadius: "20px", border: "none",
-                        background: activeCarouselView === "food" ? "#ed4956" : "#f0f0f0",
-                        color: activeCarouselView === "food" ? "#fff" : "#262626",
-                        cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s"
-                      }}
-                    >
-                      <i className="fas fa-utensils"></i> Food
-                    </button>
-
-                    <button
-                      onClick={() => { setActiveCarouselView("cat"); setCarouselIdx(0); }}
-                      style={{
-                        display: "flex", alignItems: "center", gap: "4px",
-                        padding: "4px 10px", borderRadius: "20px", border: "none",
-                        background: activeCarouselView === "cat" ? "#ed4956" : "#f0f0f0",
-                        color: activeCarouselView === "cat" ? "#fff" : "#262626",
-                        cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s"
-                      }}
-                    >
-                      <i className="fas fa-paw"></i> Pets
-                    </button>
-
-                    <button
-                      onClick={() => { setActiveCarouselView("anime"); setCarouselIdx(0); }}
-                      style={{
-                        display: "flex", alignItems: "center", gap: "4px",
-                        padding: "4px 10px", borderRadius: "20px", border: "none",
-                        background: activeCarouselView === "anime" ? "#ed4956" : "#f0f0f0",
-                        color: activeCarouselView === "anime" ? "#fff" : "#262626",
-                        cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s"
-                      }}
-                    >
-                      <i className="fas fa-tv"></i> Anime
-                    </button>
-
+                  <div
+                    style={{
+                      fontSize: "0.85rem",
+                      color: "var(--win-text)",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    <span style={{ fontWeight: 600, marginRight: "6px" }}>
+                      laxsauce_
+                    </span>
+                    {activeCarouselView === "sunsets"
+                      ? "Beautiful weather & sunsets 🌅"
+                      : activeCarouselView === "food"
+                        ? "Delicious favorite foods 🍔"
+                        : activeCarouselView === "cat"
+                          ? "My favorite pets 🐾"
+                          : activeCarouselView === "anime"
+                            ? "Anime I love 📺"
+                            : "My favorite person ❤️"}
                   </div>
                 </div>
               </motion.div>
@@ -1867,10 +2351,10 @@ function App() {
                             <span
                               key={tag}
                               style={{
-                                background: "#F0F0F0",
+                                background: "var(--win-gray-100)",
                                 padding: "4px 10px",
                                 fontSize: "0.75rem",
-                                color: "#0078D4",
+                                color: "var(--win-blue)",
                                 fontWeight: 600,
                               }}
                             >
@@ -1945,10 +2429,10 @@ function App() {
                             <span
                               key={tag}
                               style={{
-                                background: "#F0F0F0",
+                                background: "var(--win-gray-100)",
                                 padding: "4px 10px",
                                 fontSize: "0.75rem",
-                                color: "#0078D4",
+                                color: "var(--win-blue)",
                                 fontWeight: 600,
                               }}
                             >
@@ -2187,11 +2671,11 @@ function App() {
                   {formSubmitted ? (
                     <div
                       style={{
-                        background: "#E8F5E9",
-                        border: "1px solid #C8E6C9",
+                        background: "var(--win-gray-100)",
+                        border: "1px solid var(--win-border)",
                         padding: "12px 16px",
                         borderRadius: "2px",
-                        color: "#2E7D32",
+                        color: "var(--win-success)",
                         fontSize: "0.9rem",
                       }}
                     >
@@ -2209,24 +2693,23 @@ function App() {
                         )
                           return;
 
-                        emailjs
-                          .send(
-                            EMAILJS_SERVICE_ID,
-                            EMAILJS_TEMPLATE_ID,
-                            {
-                              from_name: formData.name,
-                              from_email: formData.email,
-                              message: formData.message,
-                              to_email: "olbidojunex@gmail.com",
-                            },
-                            EMAILJS_PUBLIC_KEY,
-                          )
-                          .then(() => {
-                            setFormData({ name: "", email: "", message: "" });
-                            setFormSubmitted(true);
-                            setTimeout(() => setFormSubmitted(false), 3000);
-                          })
-                          .catch((err) => console.log("EmailJS error:", err));
+                        const newMessage = {
+                          id: Date.now(),
+                          name: formData.name,
+                          email: formData.email,
+                          message: formData.message,
+                          date: new Date().toLocaleString(),
+                        };
+                        const updatedMessages = [newMessage, ...messages];
+                        setMessages(updatedMessages);
+                        localStorage.setItem(
+                          "visitorMessages",
+                          JSON.stringify(updatedMessages),
+                        );
+
+                        setFormData({ name: "", email: "", message: "" });
+                        setFormSubmitted(true);
+                        setTimeout(() => setFormSubmitted(false), 3000);
                       }}
                     >
                       <div
@@ -2311,9 +2794,7 @@ function App() {
                         gap: "8px",
                         alignItems: "center",
                       }}
-                    >
-                     
-                    </div>
+                    ></div>
                   ) : (
                     <>
                       <div
@@ -2420,15 +2901,20 @@ function App() {
 
       {/* --- WINDOWS 10 TASKBAR (TOP) --- */}
       {/* --- WINDOWS 11 TASKBAR (TOP) --- */}
-      <div className="taskbar" style={{ display: "flex", alignItems: "center", width: "100%", padding: "0 10px" }}>
-        
-        {/* START BUTTON (LEFT) */}
-        <button className="start-button" title="Start">
-          <i className="fab fa-microsoft" style={{ color: "#0078D4", fontSize: "2.7rem" }}></i>
-        </button>
-
+      <div
+        className="taskbar"
+        style={{ display: "flex", alignItems: "center", padding: "0 10px" }}
+      >
         {/* NAVIGATION (CENTER) */}
-        <div className="taskbar-center" style={{ display: "flex", gap: "4px" }}>
+        <div
+          className="taskbar-center"
+          style={{
+            display: "flex",
+            gap: "4px",
+            flex: "1",
+            justifyContent: "center",
+          }}
+        >
           <button
             className={`taskbar-item ${activeSection === "home" ? "active" : ""}`}
             onClick={() => scrollToSection("home")}
@@ -2441,7 +2927,7 @@ function App() {
             onClick={() => scrollToSection("about")}
           >
             <i className="fas fa-user-circle"></i>
-            <span>About Me</span>
+            <span>About</span>
           </button>
           <button
             className={`taskbar-item ${activeSection === "works" ? "active" : ""}`}
@@ -2473,65 +2959,31 @@ function App() {
           </button>
         </div>
 
-        {/* SYSTEM TRAY (RIGHT) */}
-        <div 
-          className="taskbar-right" 
-          style={{ 
-            marginLeft: "auto", 
-            display: "flex", 
-            alignItems: "center", 
-            gap: "16px",
-            color: "#ffffffd1", /* Hardcoded to pure white */
-            paddingRight: "8px"
+        {/* THEME TOGGLE */}
+        <button className="theme-toggle" onClick={() => setDarkMode(!darkMode)}>
+          <i className={darkMode ? "fas fa-sun" : "fas fa-moon"}></i>
+        </button>
+
+        {/* TIME & DATE (RIGHT) */}
+        <div
+          className="system-tray-time"
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            fontSize: "0.75rem",
+            cursor: "pointer",
+            lineHeight: "1.3",
+            padding: "4px 8px",
+            color: "var(--win-text)",
+            paddingRight: "8px",
           }}
+          title={dateString}
         >
-          {/* Quick Settings Icons */}
-          <div 
-            className="system-tray-icons" 
-            style={{ 
-              display: "flex", 
-              alignItems: "center", 
-              gap: "12px", 
-              fontSize: "1rem", 
-              cursor: "pointer",
-              padding: "6px 8px",
-              borderRadius: "4px",
-              transition: "background 0.2s"
-            }}
-            /* Changed hover to translucent white for dark backgrounds */
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.1)"}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
-          >
-            <i className="fas fa-chevron-up" style={{ fontSize: "0.7rem", marginRight: "4px" }}></i>
-            <i className="fas fa-wifi" title="Network"></i>
-            <i className="fas fa-volume-up" title="Volume"></i>
-            <i className="fas fa-battery-full" title="Battery"></i>
-          </div>
-
-          {/* Time & Date */}
-          <div 
-            className="system-tray-time" 
-            style={{ 
-              display: "flex", 
-              flexDirection: "column", 
-              alignItems: "flex-end", 
-              fontSize: "0.75rem", 
-              cursor: "pointer",
-              lineHeight: "1.3",
-              padding: "4px 8px",
-              borderRadius: "4px",
-              transition: "background 0.2s"
-            }}
-            /* Changed hover to translucent white */
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.1)"}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
-            title={dateString}
-          >
-            <span>{timeString}</span>
-            <span>{dateString}</span>
-          </div>
+          <span>{timeString}</span>
+          <span>{dateString}</span>
         </div>
-
       </div>
     </div>
   );
