@@ -1,3 +1,10 @@
+/* Add a class to prevent transitions on initial load */
+.preload,
+.preload *,
+.preload *::before,
+.preload *::after {
+  transition: none !important;
+}
 :root {
   --win-blue: #0078d4;
   --win-blue-dark: #005a9e;
@@ -39,7 +46,11 @@ body.light-mode {
 }
 
 *:not(.taskbar-item):not(.btn-win):not(.contact-item):not(.win-btn):hover {
-  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 body {
@@ -53,14 +64,20 @@ body {
   overflow-x: hidden;
   line-height: 1.5;
   padding-top: 72px;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
 }
 
 /* Smooth transitions for dark mode */
 body *,
 body *::before,
 body *::after {
-  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 /* Exclude elements with specific animations */
@@ -97,7 +114,10 @@ body *::after {
   border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   gap: 6px;
-  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 body.light-mode .taskbar {
@@ -937,7 +957,9 @@ body.light-mode .taskbar-item.active {
   transition:
     transform 0.4s ease,
     box-shadow 0.4s ease !important;
-  background-color: var(--win-surface); /* Ensure there is a base background color */
+  background-color: var(
+    --win-surface
+  ); /* Ensure there is a base background color */
 }
 
 /* 2. Ensure all content stays above the expanding background */

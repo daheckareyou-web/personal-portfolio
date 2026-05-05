@@ -1,12 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
-import emailjs from "@emailjs/browser";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { supabase } from "./lib/supabase";
 import "./App.css";
-
-// EmailJS config - sign up at emailjs.com (free tier: 200 emails/month)
-const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID";
-const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";
-const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY";
 
 function App() {
   // --- SYSTEM TRAY TIME STATE (Moved inside the App component) ---
@@ -67,25 +62,71 @@ function App() {
     message: "",
   });
   const [formSubmitted, setFormSubmitted] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
-  useEffect(() => {
+  
+  // --- THEME STATE FIX ---
+  // Initialize from localStorage so it doesn't flash the wrong theme on refresh
+  const [darkMode, setDarkMode] = useState(() => {
+    const savedTheme = localStorage.getItem('theme');
+    return savedTheme ? savedTheme === 'dark' : false; // Defaults to false (light mode)
+  });
+
+  // useLayoutEffect runs synchronously BEFORE the browser paints
+  useLayoutEffect(() => {
     document.body.classList.toggle("light-mode", !darkMode);
+    localStorage.setItem('theme', darkMode ? 'dark' : 'light');
+    
+    // If you added <body class="preload"> to your index.html, this removes it safely
+    const timeout = setTimeout(() => {
+      document.body.classList.remove('preload');
+    }, 50);
+    return () => clearTimeout(timeout);
   }, [darkMode]);
 
   // Admin Messages
-  const [messages, setMessages] = useState(() => {
-    const saved = localStorage.getItem("visitorMessages");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [messages, setMessages] = useState([]);
   const [showMessages, setShowMessages] = useState(false);
   const [adminPassword, setAdminPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+
+  // Fetch messages from Supabase
+  useEffect(() => {
+    if (!supabase) return;
+    
+    const fetchMessages = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        setMessages(data || []);
+      } catch (err) {
+        console.error('Error fetching messages:', err);
+      }
+    };
+
+    fetchMessages();
+  }, []);
 
   // Music Player State
   const audioRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+
+  const songs = [
+    { title: "Remember Me", artist: "Renz Verano", src: "/music1.mp3", cover: "/rememberme.png" },
+    { title: "Stigmatized", artist: "The Calling", src: "/Stigmatized.mp3", cover: "/Stigmatized.png" },
+    { title: "Take Me To Church", artist: "Hozier", src: "/Take_Me_To_Church.mp3", cover: "/hozier.jpg" },
+    { title: "The Drug In Me Is You", artist: "Falling In Reverse", src: "/The_Drug_In_Me_Is_You.mp3", cover: "/fallinginreverse.jpg" },
+    { title: "This Love", artist: "Maroon 5", src: "/This_Love.mp3", cover: "/maroon5.jpg" },
+    { title: "Thnks fr th Mmrs", artist: "Fall Out Boy", src: "/Thnks_fr_th_Mmrs.mp3", cover: "/fall-out-boy-a23t9jwqsxhrvuxb.jpg" },
+    { title: "Tongue Tied", artist: "Faber Drive", src: "/Tongue_Tied.mp3", cover: "/grouplove.jpg" },
+    { title: "Toxicity", artist: "System of a Down", src: "/Toxicity.mp3", cover: "/systemofadown.jpg" },
+    { title: "Welcome to the Black Parade", artist: "My Chemical Romance", src: "/Welcome_to_the_Black_Parade.mp3", cover: "/Welcome_to_the_Black_Parade.png" },
+  ];
+  const [currentTrack, setCurrentTrack] = useState(0);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [visitCount, setVisitCount] = useState(0);
 
@@ -108,7 +149,7 @@ function App() {
     {
       title: "Inventory Management System",
       desc: "Real-time inventory tracking and management for Goldtown.",
-      image: "/inventory.png",
+      image: "/goldtown.png",
       link: "https://inventory-goldtown.onrender.com",
       tags: ["Laravel", "PHP", "HTML", "CSS", "SQL", "Supabase", "Render"],
     },
@@ -118,6 +159,13 @@ function App() {
       image: "/manga.png",
       link: "https://manga.bns-santacruz.com",
       tags: ["Laravel", "PHP", "HTML", "CSS", "JavaScript", "SQL"],
+    },
+    {
+      title: "Codeos",
+      desc: "A web application built with React JS.",
+      image: "/codeos.png",
+      link: "https://codeos-eight.vercel.app",
+      tags: ["React", "JavaScript", "HTML", "CSS"],
     },
   ];
 
@@ -176,17 +224,43 @@ function App() {
     return () => clearTimeout(timer);
   }, [roleText, isDeleting, roleIndex]);
 
-  // Visit Counter
+  // Visit Counter - using Supabase
   useEffect(() => {
+    const trackVisit = async () => {
+      try {
+        // Get current count
+        const { data, error } = await supabase
+          .from('site_stats')
+          .select('visit_count')
+          .eq('id', 1)
+          .single();
+
+        if (error) throw error;
+
+        const newCount = (data?.visit_count || 0) + 1;
+
+        // Update count
+        const { error: updateError } = await supabase
+          .from('site_stats')
+          .update({ visit_count: newCount, updated_at: new Date() })
+          .eq('id', 1);
+
+        if (updateError) throw updateError;
+
+        setVisitCount(newCount);
+      } catch (err) {
+        console.error('Error tracking visit:', err);
+        // Fallback to localStorage
+        const currentVisits = localStorage.getItem("siteVisits");
+        const newVisits = currentVisits ? parseInt(currentVisits) + 1 : 1;
+        localStorage.setItem("siteVisits", newVisits);
+        setVisitCount(newVisits);
+      }
+    };
+
     if (!visitCounted.current) {
-      const currentVisits = localStorage.getItem("siteVisits");
-      const newVisits = currentVisits ? parseInt(currentVisits) + 1 : 1;
-      localStorage.setItem("siteVisits", newVisits);
-      setVisitCount(newVisits);
+      trackVisit();
       visitCounted.current = true;
-    } else {
-      const currentVisits = localStorage.getItem("siteVisits");
-      setVisitCount(parseInt(currentVisits) || 1);
     }
   }, []);
 
@@ -251,29 +325,40 @@ function App() {
       setCurrentSlide((prev) => (prev + 1) % certificates.length);
     }, 3000);
 
-    // Audio player event handlers
+    return () => {
+      clearInterval(slideInterval);
+    };
+  }, []);
+
+  // Audio player event handlers
+  useEffect(() => {
     const audio = audioRef.current;
     if (audio) {
       const updateTime = () => setCurrentTime(audio.currentTime);
       const updateDuration = () => setDuration(audio.duration);
-      const handleEnded = () => setIsPlaying(false);
+      const handleEnded = () => {
+        setIsPlaying(false);
+        // Auto-play next track
+        setCurrentTrack((prev) => (prev + 1) % songs.length);
+        setTimeout(() => {
+          if (audioRef.current) {
+            audioRef.current.play();
+            setIsPlaying(true);
+          }
+        }, 100);
+      };
 
       audio.addEventListener("timeupdate", updateTime);
       audio.addEventListener("loadedmetadata", updateDuration);
       audio.addEventListener("ended", handleEnded);
 
       return () => {
-        clearInterval(slideInterval);
         audio.removeEventListener("timeupdate", updateTime);
         audio.removeEventListener("loadedmetadata", updateDuration);
         audio.removeEventListener("ended", handleEnded);
       };
     }
-
-    return () => {
-      clearInterval(slideInterval);
-    };
-  }, []);
+  }, [currentTrack]);
 
   const scrollToSection = (sectionId) => {
     const el = document.getElementById(sectionId);
@@ -408,7 +493,7 @@ function App() {
       />
 
       {/* Hidden Audio Element */}
-      <audio ref={audioRef} src="/music1.mp3" preload="metadata" />
+      <audio ref={audioRef} src={songs[currentTrack].src} preload="metadata" />
 
       <div
         className="scroll-progress-line"
@@ -758,7 +843,7 @@ function App() {
                     width: "80px",
                     height: "80px",
                     borderRadius: "12px",
-                    backgroundImage: "url(/sonata.png)",
+                    backgroundImage: `url(${songs[currentTrack].cover})`,
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                     boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
@@ -770,16 +855,15 @@ function App() {
                       fontSize: "1.1rem",
                       fontWeight: 700,
                       color: "var(--win-text)",
-                      margin: "0 0 2px 0", // Slightly reduced to keep the artist name close
+                      margin: "0 0 2px 0",
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                     }}
                   >
-                    Remember Me
+                    {songs[currentTrack].title}
                   </h3>
 
-                  {/* Changed to div for a new line and added fontSize to make it smaller */}
                   <div
                     style={{
                       color: "var(--win-text)",
@@ -788,7 +872,7 @@ function App() {
                       marginBottom: "4px",
                     }}
                   >
-                    <span> Renz Verano</span>
+                    <span>{songs[currentTrack].artist}</span>
                   </div>
 
                   <p
@@ -874,9 +958,14 @@ function App() {
                     className="fas fa-backward hover-icon"
                     style={{ color: "var(--win-text-secondary)" }}
                     onClick={() => {
-                      if (audioRef.current) {
-                        audioRef.current.currentTime = 0;
-                      }
+                      setCurrentTrack((prev) => (prev - 1 + songs.length) % songs.length);
+                      setIsPlaying(false);
+                      setTimeout(() => {
+                        if (audioRef.current) {
+                          audioRef.current.play();
+                          setIsPlaying(true);
+                        }
+                      }, 100);
                     }}
                   ></i>
                   <i
@@ -897,17 +986,15 @@ function App() {
                     className="fas fa-forward hover-icon"
                     style={{ color: "var(--win-text-secondary)" }}
                     onClick={() => {
-                      if (audioRef.current && duration) {
-                        audioRef.current.currentTime = Math.min(
-                          audioRef.current.currentTime + 10,
-                          duration,
-                        );
-                      }
+                      setCurrentTrack((prev) => (prev + 1) % songs.length);
+                      setIsPlaying(false);
+                      setTimeout(() => {
+                        if (audioRef.current) {
+                          audioRef.current.play();
+                          setIsPlaying(true);
+                        }
+                      }, 100);
                     }}
-                  ></i>
-                  <i
-                    className="fas fa-volume-up hover-icon"
-                    style={{ color: "var(--win-text-secondary)" }}
                   ></i>
                 </div>
               </div>
@@ -2318,13 +2405,55 @@ function App() {
                   <button className="win-btn close">
                     <i className="fas fa-times"></i>
                   </button>
-                </div>
-              </div>
-              <div className="win-body">
-                <p className="section-label">FULLSTACK DEVELOPMENT</p>
-                <h2 className="section-title">
-                  My <span>Projects</span>
-                </h2>
+               </div>
+               </div>
+               {/* Browser Address Bar */}
+               <div
+                 style={{
+                   padding: "8px 12px",
+                   background: "var(--win-gray-100)",
+                   borderBottom: "1px solid var(--win-border)",
+                   display: "flex",
+                   alignItems: "center",
+                   gap: "12px",
+                 }}
+               >
+                 <div
+                   style={{
+                     display: "flex",
+                     gap: "8px",
+                     color: "var(--win-text-secondary)",
+                     fontSize: "0.9rem",
+                   }}
+                 >
+                   <i className="fas fa-arrow-left" style={{ cursor: "pointer" }}></i>
+                   <i className="fas fa-arrow-right" style={{ cursor: "pointer", opacity: 0.3 }}></i>
+                   <i className="fas fa-redo" style={{ cursor: "pointer" }}></i>
+                 </div>
+                 <div
+                   style={{
+                     flex: 1,
+                     background: "var(--win-surface)",
+                     padding: "4px 12px",
+                     borderRadius: "4px",
+                     border: "1px solid var(--win-border)",
+                     fontSize: "0.85rem",
+                     color: "var(--win-text)",
+                     display: "flex",
+                     alignItems: "center",
+                     gap: "8px",
+                     boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)",
+                   }}
+                 >
+                   <i className="fas fa-lock" style={{ fontSize: "0.75rem", color: "var(--win-success)" }}></i>
+                   <span>https://portfolio-chopsuey.vercel.app/projects</span>
+                 </div>
+               </div>
+               <div className="win-body">
+                 <p className="section-label">FULLSTACK DEVELOPMENT</p>
+                 <h2 className="section-title">
+                   My <span>Projects</span>
+                 </h2>
                 <div className="works-grid">
                   {webProjects.map((proj, idx) => (
                     <a
@@ -2398,13 +2527,55 @@ function App() {
                   <button className="win-btn close">
                     <i className="fas fa-times"></i>
                   </button>
-                </div>
-              </div>
-              <div className="win-body">
-                <p className="section-label">PHOTOSHOP & LAYOUTS</p>
-                <h2 className="section-title">
-                  Creative <span>Works</span>
-                </h2>
+               </div>
+               </div>
+               {/* Browser Address Bar */}
+               <div
+                 style={{
+                   padding: "8px 12px",
+                   background: "var(--win-gray-100)",
+                   borderBottom: "1px solid var(--win-border)",
+                   display: "flex",
+                   alignItems: "center",
+                   gap: "12px",
+                 }}
+               >
+                 <div
+                   style={{
+                     display: "flex",
+                     gap: "8px",
+                     color: "var(--win-text-secondary)",
+                     fontSize: "0.9rem",
+                   }}
+                 >
+                   <i className="fas fa-arrow-left" style={{ cursor: "pointer" }}></i>
+                   <i className="fas fa-arrow-right" style={{ cursor: "pointer", opacity: 0.3 }}></i>
+                   <i className="fas fa-redo" style={{ cursor: "pointer" }}></i>
+                 </div>
+                 <div
+                   style={{
+                     flex: 1,
+                     background: "var(--win-surface)",
+                     padding: "4px 12px",
+                     borderRadius: "4px",
+                     border: "1px solid var(--win-border)",
+                     fontSize: "0.85rem",
+                     color: "var(--win-text)",
+                     display: "flex",
+                     alignItems: "center",
+                     gap: "8px",
+                     boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)",
+                   }}
+                 >
+                   <i className="fas fa-lock" style={{ fontSize: "0.75rem", color: "var(--win-success)" }}></i>
+                   <span>https://portfolio-chopsuey.vercel.app/creative</span>
+                 </div>
+               </div>
+               <div className="win-body">
+                 <p className="section-label">PHOTOSHOP & LAYOUTS</p>
+                 <h2 className="section-title">
+                   Creative <span>Works</span>
+                 </h2>
                 <div className="works-grid">
                   {creativeWorks.map((work, idx) => (
                     <div
@@ -2467,13 +2638,55 @@ function App() {
               <div className="win-titlebar">
                 <div className="win-titlebar-title">
                   <i className="fas fa-award"></i> Certificates
-                </div>
-              </div>
-              <div className="win-body">
-                <p className="section-label">ACHIEVEMENTS</p>
-                <h2 className="section-title">
-                  Certificates <span>Of Participation</span>
-                </h2>
+               </div>
+               </div>
+               {/* Browser Address Bar */}
+               <div
+                 style={{
+                   padding: "8px 12px",
+                   background: "var(--win-gray-100)",
+                   borderBottom: "1px solid var(--win-border)",
+                   display: "flex",
+                   alignItems: "center",
+                   gap: "12px",
+                 }}
+               >
+                 <div
+                   style={{
+                     display: "flex",
+                     gap: "8px",
+                     color: "var(--win-text-secondary)",
+                     fontSize: "0.9rem",
+                   }}
+                 >
+                   <i className="fas fa-arrow-left" style={{ cursor: "pointer" }}></i>
+                   <i className="fas fa-arrow-right" style={{ cursor: "pointer", opacity: 0.3 }}></i>
+                   <i className="fas fa-redo" style={{ cursor: "pointer" }}></i>
+                 </div>
+                 <div
+                   style={{
+                     flex: 1,
+                     background: "var(--win-surface)",
+                     padding: "4px 12px",
+                     borderRadius: "4px",
+                     border: "1px solid var(--win-border)",
+                     fontSize: "0.85rem",
+                     color: "var(--win-text)",
+                     display: "flex",
+                     alignItems: "center",
+                     gap: "8px",
+                     boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)",
+                   }}
+                 >
+                   <i className="fas fa-lock" style={{ fontSize: "0.75rem", color: "var(--win-success)" }}></i>
+                   <span>https://portfolio-chopsuey.vercel.app/certificates</span>
+                 </div>
+               </div>
+               <div className="win-body">
+                 <p className="section-label">ACHIEVEMENTS</p>
+                 <h2 className="section-title">
+                   Certificates <span>Of Participation</span>
+                 </h2>
 
                 <div
                   style={{
@@ -2614,12 +2827,54 @@ function App() {
                   <button className="win-btn close">
                     <i className="fas fa-times"></i>
                   </button>
-                </div>
-              </div>
-              <div className="win-body">
-                <h2 className="footer-title">
-                  Let's <span>Connect</span>
-                </h2>
+               </div>
+               </div>
+               {/* Browser Address Bar */}
+               <div
+                 style={{
+                   padding: "8px 12px",
+                   background: "var(--win-gray-100)",
+                   borderBottom: "1px solid var(--win-border)",
+                   display: "flex",
+                   alignItems: "center",
+                   gap: "12px",
+                 }}
+               >
+                 <div
+                   style={{
+                     display: "flex",
+                     gap: "8px",
+                     color: "var(--win-text-secondary)",
+                     fontSize: "0.9rem",
+                   }}
+                 >
+                   <i className="fas fa-arrow-left" style={{ cursor: "pointer" }}></i>
+                   <i className="fas fa-arrow-right" style={{ cursor: "pointer", opacity: 0.3 }}></i>
+                   <i className="fas fa-redo" style={{ cursor: "pointer" }}></i>
+                 </div>
+                 <div
+                   style={{
+                     flex: 1,
+                     background: "var(--win-surface)",
+                     padding: "4px 12px",
+                     borderRadius: "4px",
+                     border: "1px solid var(--win-border)",
+                     fontSize: "0.85rem",
+                     color: "var(--win-text)",
+                     display: "flex",
+                     alignItems: "center",
+                     gap: "8px",
+                     boxShadow: "inset 0 1px 2px rgba(0,0,0,0.02)",
+                   }}
+                 >
+                   <i className="fas fa-lock" style={{ fontSize: "0.75rem", color: "var(--win-success)" }}></i>
+                   <span>https://portfolio-chopsuey.vercel.app/contact</span>
+                 </div>
+               </div>
+               <div className="win-body">
+                 <h2 className="footer-title">
+                   Let's <span>Connect</span>
+                 </h2>
                 <p
                   style={{
                     color: "var(--win-text-secondary)",
@@ -2684,7 +2939,7 @@ function App() {
                     </div>
                   ) : (
                     <form
-                      onSubmit={(e) => {
+                      onSubmit={async (e) => {
                         e.preventDefault();
                         if (
                           !formData.name ||
@@ -2693,23 +2948,55 @@ function App() {
                         )
                           return;
 
-                        const newMessage = {
-                          id: Date.now(),
-                          name: formData.name,
-                          email: formData.email,
-                          message: formData.message,
-                          date: new Date().toLocaleString(),
-                        };
-                        const updatedMessages = [newMessage, ...messages];
-                        setMessages(updatedMessages);
-                        localStorage.setItem(
-                          "visitorMessages",
-                          JSON.stringify(updatedMessages),
-                        );
+                        // If Supabase is configured, use it
+                        if (supabase && import.meta.env.VITE_SUPABASE_URL) {
+                          try {
+                            const response = await fetch(
+                              `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-email`,
+                              {
+                                method: 'POST',
+                                headers: {
+                                  'Content-Type': 'application/json',
+                                  'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                                },
+                                body: JSON.stringify(formData),
+                              }
+                            );
 
-                        setFormData({ name: "", email: "", message: "" });
-                        setFormSubmitted(true);
-                        setTimeout(() => setFormSubmitted(false), 3000);
+                            if (!response.ok) throw new Error('Failed to send');
+
+                            // Refresh messages from database
+                            const { data } = await supabase
+                              .from('messages')
+                              .select('*')
+                              .order('created_at', { ascending: false });
+
+                            setMessages(data || []);
+
+                            setFormData({ name: "", email: "", message: "" });
+                            setFormSubmitted(true);
+                            setTimeout(() => setFormSubmitted(false), 3000);
+                          } catch (err) {
+                            console.error('Error sending message:', err);
+                            alert('Failed to send message. Please try again.');
+                          }
+                        } else {
+                          // Fallback: store in localStorage
+                          const newMessage = {
+                            id: Date.now(),
+                            name: formData.name,
+                            email: formData.email,
+                            message: formData.message,
+                            created_at: new Date().toISOString(),
+                          };
+                          const updatedMessages = [newMessage, ...messages];
+                          setMessages(updatedMessages);
+                          localStorage.setItem("visitorMessages", JSON.stringify(updatedMessages));
+
+                          setFormData({ name: "", email: "", message: "" });
+                          setFormSubmitted(true);
+                          setTimeout(() => setFormSubmitted(false), 3000);
+                        }
                       }}
                     >
                       <div
@@ -2862,14 +3149,14 @@ function App() {
                                   <strong style={{ fontSize: "0.85rem" }}>
                                     {msg.name}
                                   </strong>
-                                  <span
-                                    style={{
-                                      fontSize: "0.7rem",
-                                      color: "var(--win-text-secondary)",
-                                    }}
-                                  >
-                                    {msg.date}
-                                  </span>
+                                <span
+                                  style={{
+                                    fontSize: "0.7rem",
+                                    color: "var(--win-text-secondary)",
+                                  }}
+                                >
+                                  {new Date(msg.created_at).toLocaleString()}
+                                </span>
                                 </div>
                                 <p
                                   style={{
